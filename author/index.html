@@ -131,7 +131,7 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px 
 
 <script>
 'use strict';
-const APP_BUILD = '2026.11.24-0540';   // build number, stamped at each commit
+const APP_BUILD = '2026.12.02-0400';   // build number, stamped at each commit
 /* where the service is: the address below, or ?svc=https://… ; ?mock=1 keeps the jobs in this browser instead (author key: 123) */
 const SERVICE = new URLSearchParams(location.search).get('svc') || 'https://www.wolframcloud.com/obj/ccn2/TerminalKernel';
 const MOCK = /[?&]mock=1/.test(location.search);
@@ -363,6 +363,40 @@ $('#svcLine').innerHTML = MOCK ? '<span style="color:var(--warn)">Test mode: the
   const PUBLISHED = /^https?:/.test(location.protocol) && !isNaN(Date.parse(document.lastModified)) ? document.lastModified : UPDATED;
   $('#updatedStamp').textContent = 'Build ' + APP_BUILD + ' · Updated ' + show(PUBLISHED);
 })();
+</script>
+
+<script id="ccn-update-script">
+{
+/* ---------- UPDATE: reload the app's newest version on the user's click (common/app-delivery.md, 7) ---------- */
+const CACHE_PREFIX = "";
+const here = location.pathname.replace(/[^/]*$/, '');
+const busy = () => { try { return !!(!document.getElementById('dirty').hidden); } catch (e) { return false; } };
+if (!document.getElementById('ccn-update-style')) document.head.insertAdjacentHTML('beforeend', `<style id="ccn-update-style">
+  .ccn-update-bar { display:flex; justify-content:flex-end; padding:6px max(2vw,10px) 0; position:relative; z-index:20 }
+  .ccn-update-wrap { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end }
+  .ccn-update { min-height:40px; padding:0 14px; border-radius:10px; border:1.5px solid currentColor; background:transparent; color:inherit; font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif; cursor:pointer; opacity:.9 }
+  .ccn-update:hover { opacity:1 } .ccn-update:focus-visible { outline:3px solid #03C5B3; outline-offset:2px }
+  .ccn-update-st { font-size:13px; opacity:.85 } .ccn-update-st:empty { display:none }</style>`);
+const wrap = document.createElement('span'); wrap.className = 'ccn-update-wrap';
+wrap.innerHTML = '<button type="button" class="ccn-update" id="ccn-update" title="Load the newest version of this app. Your keys and settings are kept.">Update</button><span class="ccn-update-st" role="status" aria-live="polite"></span>';
+const bar = document.createElement('div'); bar.className = 'ccn-update-bar'; bar.appendChild(wrap); document.body.prepend(bar);
+const st = wrap.querySelector('.ccn-update-st'), say = t => { st.textContent = t; };
+if (/[?&]reinstall=/.test(location.search)) { const q = new URLSearchParams(location.search); q.delete('reinstall'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); say('Up to date.'); setTimeout(() => say(''), 4000); }
+async function ccnReinstall() {
+  if (location.protocol === 'file:') return say('Updating needs the app\'s web address.');
+  if (busy()) return say('Finish what is running first, then update.');
+  say('Updating…');
+  try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; }
+  catch (e) { return say('No connection: the app was not changed. Try again online.'); }
+  const own = [...new Set(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin + here)))];
+  try { for (const k of await caches.keys()) if (CACHE_PREFIX && k.startsWith(CACHE_PREFIX)) await caches.delete(k); } catch (e) {}
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg && new URL(reg.scope).pathname === here) await reg.unregister(); } catch (e) {}
+  await Promise.all([location.pathname, ...own].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
+  const q = new URLSearchParams(location.search); q.set('reinstall', Date.now());
+  location.replace(location.pathname + '?' + q + location.hash);
+}
+wrap.querySelector('#ccn-update').onclick = ccnReinstall;
+}
 </script>
 </body>
 </html>
