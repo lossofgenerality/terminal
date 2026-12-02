@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome · SFX Ray · Your CCN tools</title>
+<meta name="description" content="SFX Ray staff: start here. The Terminal, Job authoring, the Journal, CCN Camera and the user manual, in one place.">
+<link rel="icon" type="image/png" href="sfx-logo.png">
+<style>
+/*
+VOICE: warm, plain, welcoming; a staff noticeboard, not a brochure.
+IDEA: the factory's own pinboard: one card per kind of work, grouped.
+PICTURE: SFX Ray's logo large at the top, on a calm teal-washed band.
+COLOUR and TYPE: SFX teal #03C5B3 and grey #95909B lead; ink #1F2328; Bricolage Grotesque headings, IBM Plex Sans body.
+LAYOUT: one column on phones; cards two or three across on wider screens.
+*/
+@font-face{font-family:Bricolage;src:url(fonts/bricolage-grotesque-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600 700;font-display:swap}
+:root{--ink:#1F2328;--soft:#4A5058;--mute:#5E6670;--line:#E2E6EA;--card:#FFFFFF;--bg:#F4F7F7;--teal:#03C5B3;--tealInk:#016B61;--tealBg:#E3F7F5;--grey:#95909B;--ok:#15803D;--again:#FF0000}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Plex,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip}
+a{color:var(--tealInk)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px);background:#fff;border-bottom:1px solid var(--line)}
+.bar img{height:44px;width:auto;display:block}
+.bar .ver{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
+.bar .ver b{display:block;color:var(--ink);font-weight:600}
+.hero{background:linear-gradient(180deg,#fff 0%,var(--tealBg) 100%);padding:clamp(28px,6vw,56px) max(5vw,16px) clamp(30px,5vw,48px);text-align:center;border-bottom:1px solid var(--line)}
+.hero img{width:min(240px,56vw);height:auto;display:block;margin:0 auto 18px}
+.hero h1{font:700 clamp(30px,6.2vw,48px)/1.08 Bricolage,sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.hero p{max-width:620px;margin:0 auto;color:var(--soft);font-size:17px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.chips a:hover,.chips a:focus-visible{border-color:var(--teal);outline:none}
+main{max-width:1120px;margin:0 auto;padding:8px max(4vw,16px) 40px}
+section.group{margin-top:34px}
+.group h2{font:700 22px/1.2 Bricolage,sans-serif;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.group h2::before{content:"";width:10px;height:22px;border-radius:3px;background:var(--teal)}
+.group .sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card .head{display:flex;align-items:center;gap:12px}
+.card .ico{flex:none;width:48px;height:48px;border-radius:14px;background:var(--tealBg);display:grid;place-items:center}
+.card .ico svg{width:28px;height:28px;stroke:var(--tealInk);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font:700 19px/1.2 Bricolage,sans-serif;margin:0}
+.card .who{font-size:13px;color:var(--mute);margin:2px 0 0}
+.card p{margin:0;color:var(--soft)}
+.card ul{margin:0;padding-left:20px;color:var(--soft)}
+.card li{margin:3px 0}
+.go{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--tealInk);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.btn.alt{background:#fff;color:var(--tealInk);border:1.5px solid var(--tealInk)}
+.btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.soon{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#F1F2F4;color:var(--mute);font-size:14.5px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.rule div{display:flex;gap:12px;align-items:flex-start}
+.rule .tag{flex:none;font-weight:700;padding:4px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+.tag.ok{color:var(--ok);background:#EAF7EE}.tag.again{color:var(--again);background:#FFECEC}.tag.sos{color:#fff;background:#C81E1E}
+.rule p{margin:0;color:var(--soft);font-size:15px}
+.note{margin-top:30px;background:#fff;border:1px dashed var(--grey);border-radius:14px;padding:14px 16px;color:var(--mute);font-size:14px}
+footer{max-width:1120px;margin:0 auto;padding:10px max(4vw,16px) 40px;color:var(--mute);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s ease,box-shadow .15s ease}.card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,24,40,.08)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <img src="ccn-brand-stacked.png" alt="Computational Classnotes" width="1888" height="672">
+  <div class="ver"><b>SFX 2.0a1</b>Alpha · December 2026</div>
+</div>
+
+<header class="hero">
+  <img src="sfx-logo.png" alt="SFX Ray" width="611" height="492">
+  <h1>Welcome to your CCN tools</h1>
+  <p>Everything SFX Ray staff need, in one place. Find your kind of work below, open your tool, and keep this page as a bookmark.</p>
+  <nav class="chips" aria-label="Go to">
+    <a href="#floor">On the floor</a>
+    <a href="#office">Supervisors and managers</a>
+    <a href="#camera">Witness pages</a>
+    <a href="#help">Help</a>
+  </nav>
+</header>
+
+<main>
+<section class="group" id="floor">
+  <h2>On the floor</h2>
+  <p class="sub">For everyone working at a station.</p>
+  <div class="cards">
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/><path d="M10.5 18h3"/></svg></span>
+        <div><h3>Terminal</h3><p class="who">Your station</p></div></div>
+      <p>Sign in with your own passkey, choose your job, tick each step as you finish it, and sign out when every step is done.</p>
+      <ul><li>One job for each sign-in.</li><li>Message your manager at any time, signed in or not.</li></ul>
+      <div class="go"><span class="soon">Your station's address: coming soon</span><a class="btn alt" href="../../demo/">Try the practice station</a></div>
+    </article>
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 12.5l4.5 4.5L20 6"/></svg></span>
+        <div><h3>The one rule</h3><p class="who">Every tick, every time</p></div></div>
+      <div class="rule" style="border:0;padding:0;grid-template-columns:1fr">
+        <div><span class="tag ok">Confirmed</span><p>The system has what you did. Carry on.</p></div>
+        <div><span class="tag again">Press again!</span><p>It did not arrive. Tap the same box once more.</p></div>
+        <div><span class="tag sos">Emergency</span><p>Press once after an accident, then raise the alarm on site as usual.</p></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="group" id="office">
+  <h2>Supervisors and managers</h2>
+  <p class="sub">Writing the jobs, and watching the floor.</p>
+  <div class="cards">
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12.5 6.5l5 5"/></svg></span>
+        <div><h3>Job authoring</h3><p class="who">Supervisors</p></div></div>
+      <p>Write each job and its steps, with clear instructions, and see it exactly as a worker will. Saved jobs reach every station at the next sign-in.</p>
+      <div class="go"><a class="btn" href="../../author/">Open Job authoring</a></div>
+    </article>
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <div><h3>Journal</h3><p class="who">Managers</p></div></div>
+      <p>The floor as it is now, refreshed every minute, and its history: where the work slows down, table by table and hour by hour.</p>
+      <div class="go"><a class="btn" href="../../journal/?source=service">Open the Journal</a><a class="btn alt" href="../../journal/">See a sample</a></div>
+    </article>
+  </div>
+</section>
+
+<section class="group" id="camera">
+  <h2>Witness pages: CCN Camera</h2>
+  <p class="sub">Photos, a video or documents, every item read and searchable.</p>
+  <div class="cards">
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H8l1.5-2h5L16 6h2.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></span>
+        <div><h3>CCN Camera builder</h3><p class="who">Whoever makes witness pages</p></div></div>
+      <p>Add your files, check the estimate, build the page, and publish it. Each item gets its own link.</p>
+      <div class="go"><a class="btn" href="https://lossofgenerality.github.io/eye-witness-builder/">Open the builder</a></div>
+    </article>
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+        <div><h3>Your account</h3><p class="who">The account holder</p></div></div>
+      <p>Your business details, privacy contact and record keeping; which parts of the service you use; your limits and usage.</p>
+      <div class="go"><a class="btn" href="https://lossofgenerality.github.io/eye-witness-admin/">Open the account</a></div>
+    </article>
+  </div>
+</section>
+
+<section class="group" id="help">
+  <h2>Help</h2>
+  <p class="sub">Step by step, with pictures.</p>
+  <div class="cards">
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7.5h7M9 11h5"/></svg></span>
+        <div><h3>User manual</h3><p class="who">Everyone</p></div></div>
+      <p>A short guide for phones, arranged by who does what: the floor, supervisors, managers, witness pages and the account.</p>
+      <div class="go"><a class="btn" href="../../manual/sfx-ray/">Read the manual</a></div>
+    </article>
+    <article class="card">
+      <div class="head"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 12.5h5"/></svg></span>
+        <div><h3>Need a hand?</h3><p class="who">Whom to ask</p></div></div>
+      <ul><li>On the floor: use <b>Message</b> on your station to reach your manager.</li><li>Lost or shared your key? Tell your manager, and a new one can be made.</li><li>Anything else: <span style="color:var(--mute)">your support contact will be listed here soon.</span></li></ul>
+    </article>
+  </div>
+</section>
+
+<p class="note">These tools are in their first alpha release, <b>SFX 2.0a1</b>. The web addresses on this page are CCN's research and development sites, not the addresses of the final release. Keep your keys to yourself: CCN never asks for them.</p>
+</main>
+
+<footer>For SFX Ray staff · made by Computational Classnotes<br>© Computational Classnotes · CC BY-NC-SA 4.0</footer>
+</body>
+</html>
