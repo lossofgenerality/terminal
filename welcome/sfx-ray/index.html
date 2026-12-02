@@ -26,6 +26,11 @@ a{color:var(--tealInk)}
 .bar img{height:44px;width:auto;display:block}
 .bar .ver{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
 .bar .ver b{display:block;color:var(--ink);font-weight:600}
+.right{display:flex;align-items:center;gap:12px}
+.upd{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--tealInk);background:#fff;color:var(--tealInk);font:600 15px Plex,system-ui,sans-serif;cursor:pointer}
+.upd:hover{background:var(--tealBg)}.upd:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.status{margin:0;padding:8px max(4vw,16px);background:var(--tealBg);color:var(--tealInk);font-size:14px;text-align:center}
+@media (max-width:420px){.bar img{height:38px}.right{gap:8px}.bar .ver{font-size:12px}}
 .hero{background:linear-gradient(180deg,#fff 0%,var(--tealBg) 100%);padding:clamp(28px,6vw,56px) max(5vw,16px) clamp(30px,5vw,48px);text-align:center;border-bottom:1px solid var(--line)}
 .hero img{width:min(240px,56vw);height:auto;display:block;margin:0 auto 18px}
 .hero h1{font:700 clamp(30px,6.2vw,48px)/1.08 Bricolage,sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
@@ -66,8 +71,12 @@ footer{max-width:1120px;margin:0 auto;padding:10px max(4vw,16px) 40px;color:var(
 <body>
 <div class="bar">
   <img src="ccn-brand-stacked.png" alt="Computational Classnotes" width="1888" height="672">
-  <div class="ver"><b>SFX 2.0a1</b>Alpha · December 2026</div>
+  <div class="right">
+    <div class="ver"><b>SFX 2.0a1</b>updated 2 Dec 2026</div>
+    <button type="button" class="upd" id="ccn-update" title="Load the newest version of this page">Update</button>
+  </div>
 </div>
+<p class="status" id="status" role="status" aria-live="polite" hidden></p>
 
 <header class="hero">
   <img src="sfx-logo.png" alt="SFX Ray" width="611" height="492">
@@ -164,6 +173,31 @@ footer{max-width:1120px;margin:0 auto;padding:10px max(4vw,16px) 40px;color:var(
 <p class="note">These tools are in their first alpha release, <b>SFX 2.0a1</b>. The web addresses on this page are CCN's research and development sites, not the addresses of the final release. Keep your keys to yourself: CCN never asks for them.</p>
 </main>
 
+<script>
+{
+/* ---------- UPDATE: reload the page's newest version on the user's click (common/app-delivery.md, 7) ---------- */
+const CACHE_PREFIX = 'sfx-welcome-';            /* this page keeps no offline cache of its own; the prefix guards others' */
+const here = location.pathname.replace(/[^/]*$/, '');
+const st = document.getElementById('status');
+const say = t => { st.textContent = t; st.hidden = false; };
+const busy = () => false;                       /* nothing on this page can be cut off */
+if (/[?&]reinstall=/.test(location.search)) { history.replaceState(null, '', location.pathname + location.hash); say('Up to date.'); setTimeout(() => { st.hidden = true; }, 4000); }
+async function ccnReinstall() {
+  if (location.protocol === 'file:') return say('Updating needs the page\'s web address.');
+  if (busy()) return say('Finish what is running first, then update.');
+  say('Updating…');
+  try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; }
+  catch (e) { return say('No connection: the page was not changed. Try again online.'); }
+  const own = [...new Set(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin + here)))];
+  try { for (const k of await caches.keys()) if (k.startsWith(CACHE_PREFIX)) await caches.delete(k); } catch (e) {}
+  /* only a service worker of this page's own folder, never the stations' */
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg && new URL(reg.scope).pathname === here) await reg.unregister(); } catch (e) {}
+  await Promise.all([location.pathname, ...own].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
+  location.replace(location.pathname + '?reinstall=' + Date.now() + location.hash);
+}
+document.getElementById('ccn-update').onclick = ccnReinstall;
+}
+</script>
 <footer>For SFX Ray staff · made by Computational Classnotes<br>© Computational Classnotes · CC BY-NC-SA 4.0</footer>
 </body>
 </html>
