@@ -1,6 +1,6 @@
 # CCN Terminal: the security scheme
 
-*24 November 2026. Covers the terminal page, the job-authoring tool, the Journal and the service `ff_terminal` (endpoint `TerminalKernel` in the Wolfram Cloud).*
+*24 November 2026; people and roles added 2 December 2026. Covers the terminal page, the job-authoring tool, the Journal and the service `ff_terminal` (endpoint `TerminalKernel` in the Wolfram Cloud).*
 
 ## 1. What is protected
 
@@ -9,6 +9,7 @@
 | Worker passkey | each worker | typed into the terminal at sign-in; the service keeps only a salted SHA-256 hash |
 | Author key | whoever writes jobs | typed into the authoring tool; kept only as a salted hash |
 | Manager key (Journal) | managers | typed into the Journal; kept only as a salted hash |
+| A person's one key (from 2 December 2026) | each person | opens every tool that person's roles allow (worker, author, manager); kept only as a salted hash with the roles |
 | Session token | the page, while signed in | in the page's memory only; the service keeps only its SHA-256 hash |
 | The records (jobs, clicks, messages, groups) | the service | private cloud objects under `Terminal/` in the owner's account |
 
@@ -36,6 +37,8 @@
 ## 4. At rest
 
 - **Passkeys, author keys and manager keys:** salted SHA-256 hashes only, in the private object `Terminal/config`. They are added by the owner with `terminalAddWorker`, `terminalAddAuthor` and `terminalAddManager` **in a new, unsaved notebook**, closed without saving, so that no key is written to a file.
+- **People, one key each (owner, 2 December 2026):** `config["people"]` maps a salted key hash to the person's name and roles (any of worker, author, manager). The owner manages them in a new, unsaved notebook: `terminalAddPerson["<name>", "<key>", {"worker", "author", "manager"}]`, `terminalSetRoles["<name>", {…}]`, `terminalRemovePerson["<name>"]`, `terminalPeople[]` (names and roles only, never hashes). `terminalPeopleFromLists[]` brings the older three lists over once: a key held in several lists becomes one person with all those roles. A key found among the people decides alone, so taking a role away works; keys not yet among the people are still checked in the older lists.
+- **Key cleaning:** every space and every quote mark is dropped, anywhere in a key, when it is added and when it is checked, by the pages and by the service alike.
 - **Session tokens:** SHA-256 hashes only.
 - **The log:** one private object per event, under `Terminal/log/<date>/`. No log entry holds a passkey, a key or a token.
 - **All objects are private** to the owner's account. The only public object is the endpoint `TerminalKernel`. It runs as the owner, so it can read and write the private store, but it exposes only the actions above.

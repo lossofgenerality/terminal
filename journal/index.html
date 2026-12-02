@@ -128,7 +128,7 @@ footer{margin-top:34px;font-size:12px;color:#6B7A88}
    Source: the fake sample (sample-data.json) by default; ?source=service reads the service with a manager key
    (the service's Journal actions come with the next ff_terminal release; see SPEC.md).
    © Computational Classnotes · CC BY-NC-SA 4.0 */
-const APP_BUILD = '2026.12.02-0400';
+const APP_BUILD = '2026.12.02-0450';
 const SERVICE = 'https://www.wolframcloud.com/obj/ccn2/TerminalKernel';
 const Q = new URLSearchParams(location.search);
 const SOURCE = Q.get('source') === 'service' ? 'service' : 'sample';
@@ -515,8 +515,8 @@ async function load() {
 const DAYS = Math.max(1, Math.min(60, +(Q.get('days') || 14)));
 const RAW = { meta: null, events: new Map() };
 function signinView(msg) {
-  $('#app').innerHTML = `<div class="card signin"><h2>Journal sign-in</h2><div class="sub" style="margin:6px 0 16px">Managers only. The key is sent once; the session that follows uses a token.</div><form id="mform"><label for="mkey" style="display:block;font-size:12px;color:var(--dim);margin-bottom:6px">Manager key</label><input id="mkey" type="password" autocomplete="current-password" style="width:100%"><div style="color:#FCA5A5;font-size:13px;margin-top:8px">Warning: Unauthorized Access Forbidden</div><div class="sub" id="mstat" role="status" style="margin-top:8px">${esc(msg || '')}</div><button class="btn primary" style="margin-top:14px">Sign in</button></form></div>`;
-  $('#mform').onsubmit = async e => { e.preventDefault(); const k = $('#mkey').value.trim().replace(/^(["'`“”‘’])([\s\S]*)\1$|^["'`“”‘’]([\s\S]*)["'`“”‘’]$/, '$2$3').trim(); $('#mstat').textContent = 'Checking…';
+  $('#app').innerHTML = `<div class="card signin"><h2>Journal sign-in</h2><div class="sub" style="margin:6px 0 16px">For managers. Your one CCN key opens every tool you are allowed. It is sent once; the session that follows uses a token.</div><form id="mform"><label for="mkey" style="display:block;font-size:12px;color:var(--dim);margin-bottom:6px">Your key</label><input id="mkey" type="password" autocomplete="current-password" style="width:100%"><div style="color:#FCA5A5;font-size:13px;margin-top:8px">Warning: Unauthorized Access Forbidden</div><div class="sub" id="mstat" role="status" style="margin-top:8px">${esc(msg || '')}</div><button class="btn primary" style="margin-top:14px">Sign in</button></form></div>`;
+  $('#mform').onsubmit = async e => { e.preventDefault(); const k = $('#mkey').value.replace(/[\s"'`“”‘’„«»]/g, '');  /* every space and quote mark dropped (owner's rule) */ $('#mstat').textContent = 'Checking…';
     try { const j = await svc({ action: 'managerSignin', managerKey: k }); if (!j.ok || !j.token) { $('#mstat').textContent = j.message === 'Unknown action.' ? 'The service does not offer the Journal yet: it comes with the next ff_terminal release.' : (j.message || 'The key was not accepted.'); return; } managerToken = j.token; $('#mkey').value = ''; await load(); go(S.view); } catch (err) { $('#mstat').textContent = err.message; } };
 }
 (async () => {
