@@ -1,0 +1,27 @@
+# © Computational Classnotes · CC BY-NC-SA 4.0
+# Every commit must be authored and committed by a listed person, with no co-author lines.
+name: Commit authors
+on:
+  push:
+  pull_request:
+jobs:
+  authors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check authors, committers and trailers
+        run: |
+          allowed='^(Noor Hoshino <noor@compclassnotes.com>|dara shayda <dara@lossofgenerality.com>|Dara O Shayda <dara@lossofgenerality.com>|GitHub <noreply@github.com>)$'
+          range="${{ github.event.before }}..${{ github.sha }}"
+          if [ "${{ github.event_name }}" = pull_request ]; then range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"; fi
+          git cat-file -e "${range%%..*}" 2>/dev/null || range="${{ github.sha }}"
+          bad=0
+          for c in $(git rev-list $range); do
+            for who in "$(git log -1 --format='%an <%ae>' $c)" "$(git log -1 --format='%cn <%ce>' $c)"; do
+              echo "$who" | grep -Eq "$allowed" || { echo "::error::$c has unlisted author or committer: $who"; bad=1; }
+            done
+            git log -1 --format=%B $c | grep -iq '^co-authored-by:' && { echo "::error::$c has a co-author line"; bad=1; }
+          done
+          exit $bad
