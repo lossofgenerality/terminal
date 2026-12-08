@@ -29,7 +29,7 @@ async def main():
             z=zipfile.ZipFile(io.BytesIO(open(await (await d.value).path(),'rb').read())); root=[n for n in z.namelist() if n.endswith('index.html')][0][:-10]; z.extractall(SRV+'/out')
             t=await ctx.new_page(); t.on('pageerror', lambda e: errs.append(str(e))); await t.goto(U+'/out/'+root+'index.html')
             # the station, named at install
-            await t.click('#installBtn'); await t.wait_for_selector('#nameWin:not([hidden])'); await t.fill('#stationIn','Mail-Room1'); await t.click('#nameYes'); await t.wait_for_timeout(500)
+            await t.click('#ccn-install'); await t.wait_for_selector('#nameWin:not([hidden])'); await t.fill('#stationIn','Mail-Room1'); await t.click('#nameYes'); await t.wait_for_timeout(500)
             c=await clicks(t); kinds=[x.get('kind') for x in c]
             ok('station named and install reported', kinds[:2]==['station-named','install'] and c[0]['detail']=='Mail-Room1' and all(x['station']=='Mail-Room1' for x in c[:2]))
             # sign in, choose the job, tick and untick
