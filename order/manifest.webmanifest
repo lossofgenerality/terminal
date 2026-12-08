@@ -1,0 +1,27 @@
+{
+ "name": "CCN Terminal · Order Processing",
+ "short_name": "Order Processing",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#fa8f2b",
+ "icons": [
+  {
+   "src": "../icons-ccn/ccn-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "../icons-ccn/ccn-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "../icons-ccn/ccn-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

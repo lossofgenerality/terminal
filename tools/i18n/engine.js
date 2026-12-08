@@ -108,8 +108,10 @@
     document.documentElement.lang = lang === 'pl' ? 'pl' : 'en';
     document.querySelectorAll('#ccn-lang').forEach(s => s.value = lang);
     if (lang === 'pl') apply(document.body); else revert();
+    try { window.dispatchEvent(new Event('ccn-lang')); } catch (e) {}
   }
   window.ccnSetLang = setLang;
+  window.ccnTr = s => lang === 'pl' ? (tr(s) ?? s) : s;   // for text the page draws itself, such as SVG labels
   const start = () => { pick(); if (lang === 'pl') { document.documentElement.lang = 'pl'; apply(document.body); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

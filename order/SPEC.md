@@ -2,7 +2,7 @@
 
 # CCN Terminal · Order Processing — functional and implementation specification
 
-*Version 1.1 (draft for review) · 8 December 2026 · Computational Classnotes*
+*Version 1.2 · 8 December 2026 · approved by the owner (17:50), open to SFX Ray's changes · Computational Classnotes*
 
 ## 1. Purpose
 
@@ -32,7 +32,7 @@
 
 ## 3. Who uses it
 
-3.1. **Order Processing staff** need a key with the new role **orders**, beside worker, author and manager (one key per person, section 15).
+3.1. **Order Processing staff** need a key with the new role **orders**, beside worker, author and manager (one key per person, section 15). They sign in through `TerminalKernel` with the action `personSignin` (key and role), and receive a session token.
 
 3.2. **Workers** at the stations see only their own station's queue and their own station's data (section 9).
 
@@ -283,6 +283,7 @@
 | | `orderUpdate[line, quote, changes]` | fields, routes, goods received |
 | | `orderCancel[line, quote, pieces]` | cancels; takes queued jobs out with `queueRemove` |
 | | `orderShipped[line, quote]` | closes the order |
+| | `orderList[line]`, `orderGet[line, quote]` | the orders, and one order with its jobs, for Order Processing |
 | Job | `jobDone[line, job, workstation, worker, note]` | finishes the step and enqueues the job at its next station (with pass-throughs) |
 | | `jobProblem[line, job, note]` | stops the job where it is |
 | | `qaPass[line, job]` | passes the job; when the order's last job passes, enqueues the **order** at Shipping |
@@ -300,7 +301,7 @@
 
 13.6.4. returns `{"reply_b64": …}`.
 
-Deployed: `queueEnqueue`, `queueDequeue`, `queuePeek`, `queueList`, `queueLength`, `queueRemove`, `queueRepair`, `lineLayoutSave`, `lineState`, `orderIntake`, `orderRelease`, `orderUpdate`, `orderCancel`, `orderShipped`, `jobDone`, `jobProblem`, `qaPass`, `qaSendBack`. Redeploying with the same names keeps the addresses. The existing `TerminalKernel` (sign-in, ticks, messages, Emergency, Journal) is unchanged.
+Deployed (20): `queueEnqueue`, `queueDequeue`, `queuePeek`, `queueList`, `queueLength`, `queueRemove`, `queueRepair`, `lineLayoutSave`, `lineState`, `orderIntake`, `orderRelease`, `orderUpdate`, `orderCancel`, `orderShipped`, `orderList`, `orderGet`, `jobDone`, `jobProblem`, `qaPass`, `qaSendBack`. `lineLayoutSave` receives the diagram together with its line definition (stations, pools, line order), which the page works out from the diagram and the service checks. Redeploying with the same names keeps the addresses. The existing `TerminalKernel` (sign-in, ticks, messages, Emergency, Journal) is unchanged.
 
 13.7. **Two people at once.** The Wolfram Cloud has no lock that two calls can share safely, so the design keeps a clash rare, harmless and visible:
 
@@ -413,6 +414,14 @@ More are added as SFX asks; glasses and an unknown item are included for the hol
 19.6. Who works at Order Processing, and should it start in automatic mode or with a person releasing every order?
 
 19.7. How long are closed orders to be kept (15.4)?
+
+## 20. Built (8 December 2026)
+
+20.1. **Step 1, the page:** `order/index.html` and `order/core.js`, in test mode (`?test=1`, key 123) and live. The reader reads all 50 of SFX Ray's quotes of 8 December, from the PDFs and from text alike, with the same result: 50 quotes, 163 items, 1,261 fields, 517 jobs, no warning. Tests: `tests/order_core.js` (the reader, the rules and the queue) and `tests/order.py` (the four practice quotes through every station in the browser, the PDF read in the page, Polish).
+
+20.2. **Step 2, the service:** the queue structure and its 60 functions in `ff_terminal.nb`, 20 of them with an APIFunction each, deployed by `terminalQueueDeploy[]`; `tests/OrderProcessingTests.nb`, 25/25, with every cloud write blocked. **Not released:** the owner releases and deploys (section 13.9).
+
+20.3. **Step 3** (the station Terminals read their queues) and **step 4** (practice runs with SFX) follow.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
