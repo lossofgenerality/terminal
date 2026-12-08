@@ -25,6 +25,23 @@ ul.errs { margin:8px 0 0; padding-left:20px; color:var(--bad); font-size:13.5px 
 iframe { width:100%; height:640px; border:1px solid var(--line); border-radius:8px; background:#fff }
 [hidden] { display:none !important }
 footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px }
+/* ---------- 5 · Factory layout (boxes and arrows; after CDN Healthcare's Factory tab and docs/ui-ergonomics.md) ---------- */
+.l-top { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px }
+.l-wrap { display:grid; grid-template-columns:190px minmax(0,1fr) 210px; gap:10px }
+.l-pal { border:1px solid var(--line); border-radius:10px; padding:8px; background:var(--bg); max-height:560px; overflow:auto; font-size:13px }
+.l-pb { display:block; width:100%; text-align:left; font:inherit; font-size:13px; margin:5px 0; padding:7px 9px; border:1.5px solid #0f8f8c66; border-radius:8px; background:#e3f3f2; color:#0b5f5d; cursor:grab; touch-action:none; user-select:none }
+.l-add { display:flex; gap:6px; margin-top:8px } .l-add input { min-width:0 } .l-add .b { padding:6px 10px }
+#lCan { position:relative; height:560px; overflow:hidden; cursor:grab; border:1px solid var(--line); border-radius:10px; background:#fff radial-gradient(#e2e8f0 1px,transparent 1px) 0 0/20px 20px; direction:ltr }
+#lCan.l-panning { cursor:grabbing }
+#lSvg { display:block; width:100%; height:100%; touch-action:none; user-select:none } #lSvg text { pointer-events:none }
+.l-zoom { position:absolute; top:6px; left:6px; z-index:2; display:inline-flex; gap:4px }
+.l-zoom button { font:inherit; width:32px; height:30px; border:1px solid #cbd5e1; border-radius:7px; background:#fff; color:#17191a; cursor:pointer }
+.l-side { border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px }
+.l-side label { display:block; font-size:12.5px; color:var(--mute); margin:8px 0 3px }
+.l-ghost { position:fixed; z-index:50; pointer-events:none; width:130px; padding:6px 8px; border:1.5px solid #0f8f8c; border-radius:8px; background:#e3f3f2; color:#0b5f5d; font-size:12.5px; box-shadow:0 6px 18px #0002; opacity:.92 }
+@media (max-width:900px) { .l-wrap { grid-template-columns:minmax(0,1fr) } .l-pal { max-height:200px } #lCan { height:420px } }
+@media print { body.l-printing > *:not(#lPrint) { display:none !important } #lPrint { display:block !important } }
+#lPrint { display:none }
 </style>
 </head>
 <body>
@@ -81,12 +98,32 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px 
       <iframe id="frame" title="Preview of the built page"></iframe>
     </div>
   </section>
+  <section class="panel" id="layoutPanel">
+    <h2>5 · Factory layout</h2>
+    <p class="mute" style="margin:0 0 8px;font-size:13.5px">Lay out the factory floor: drag stations from the list onto the canvas, then connect them with arrows from the filled port on the right of one box to the hollow port on the left of the next, in the order the work flows. The station names below are placeholders until SFX Ray names its stations. The layout is kept in this browser; save it as a file to keep or share it.</p>
+    <div class="l-top">
+      <button class="b" onclick="lTidy()">Tidy</button>
+      <button class="b" onclick="lPrint()">Print / PDF</button>
+      <button class="b" onclick="lDownload('factory-layout.json', lJSON(), 'application/json')">Save file</button>
+      <button class="b" onclick="document.getElementById('lFile').click()">Open file</button><input id="lFile" type="file" accept=".json" hidden onchange="lOpenFile(this)">
+      <button class="b" onclick="lDownload('factory-layout.svg', lSvgText(), 'image/svg+xml')">Download picture</button>
+      <button class="b" onclick="lUndoIt()" title="Undo (Ctrl/⌘+Z)">↶ Undo</button>
+      <button class="b" onclick="lClear()">Clear</button>
+    </div>
+    <div class="l-wrap">
+      <div class="l-pal"><b>Stations</b><div id="lPal"></div>
+        <div class="l-add"><input type="text" id="lNew" placeholder="New station name" maxlength="60"><button class="b" id="lAddB">Add</button></div></div>
+      <div id="lCan"><div class="l-zoom"><button onclick="lZoomBy(1.2)" title="Zoom in">+</button><button onclick="lZoomBy(1/1.2)" title="Zoom out">−</button><button onclick="lFit()" title="Fit">⤢</button></div><svg id="lSvg" viewBox="0 0 900 420"></svg></div>
+      <div class="l-side" id="lInsp"></div>
+    </div>
+    <p class="mute" style="margin:8px 0 0">Drag a box to move it · drag empty space to move the view · wheel or pinch to zoom · Delete removes the selection · Ctrl/⌘+Z undoes · arrow keys move the view, Shift + arrow keys move the whole layout.</p>
+  </section>
 </main>
 <footer><span id="updatedStamp"></span> · CCN Terminal builder · © Computational Classnotes · CC BY-NC-SA 4.0</footer>
 
 <script>
 'use strict';
-const APP_BUILD = '2026.11.24-0415';   // build number, stamped at each commit
+const APP_BUILD = '2026.12.08-0430';   // build number, stamped at each commit
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const st = (el, cls, text) => { el.className = 'st ' + (cls || ''); el.textContent = text || ''; };
@@ -329,6 +366,203 @@ function makeZip(files) {      // files: [{name, data: Uint8Array}], stored with
 })();
 </script>
 
+<script>
+/* ---------- 5 · Factory layout: boxes and arrows (after CDN Healthcare's Factory tab; gestures as in its docs/ui-ergonomics.md) ---------- */
+// Station names are placeholders until SFX Ray names its stations (owner, 8 December 2026).
+const L_STATIONS = ['Station 1', 'Station 2', 'Station 3', 'Station 4', 'Station 5', 'Station 6'];
+const LKEY = 'ccn_terminal_layout_v1', LNS = 'http://www.w3.org/2000/svg', LW = 170, LH = 50;
+const L_FILL = '#e3f3f2', L_INK = '#0b5f5d', L_SEL = '#ef4444', L_WIRE = '#64748b';
+let LD = null, lSel = null, lUndo = [], lDrag = null, lWire = null, lPan = null, lPalDrag = null;
+let lCam = {x:-20, y:-40, k:0.9}, lBox = [0, 0, 900, 420];
+const lid = p => p + Math.random().toString(36).slice(2, 8);
+const lEsc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lCanSize(){ const c = document.getElementById('lCan'); return [Math.max(200, c.clientWidth), Math.max(200, c.clientHeight)]; }
+function lApplyCam(){ const [W,H] = lCanSize(); document.getElementById('lSvg').setAttribute('viewBox', `${lCam.x} ${lCam.y} ${W/lCam.k} ${H/lCam.k}`); }
+function lZoomAt(k, sx, sy){ const [W,H] = lCanSize(); if(sx==null){ sx = W/2; sy = H/2; }
+  const nk = Math.min(2.5, Math.max(0.2, lCam.k*k)), px = lCam.x + sx/lCam.k, py = lCam.y + sy/lCam.k;
+  lCam = {k:nk, x:px - sx/nk, y:py - sy/nk}; lApplyCam(); }
+function lZoomBy(k){ lZoomAt(k); }
+// fit: the whole layout, but never smaller than readable (0.6) nor larger than 1.1
+function lFit(){ const [W,H] = lCanSize(), bw = lBox[2]-lBox[0], bh = lBox[3]-lBox[1];
+  const k = Math.min(1.1, Math.max(0.6, Math.min((W-20)/bw, (H-50)/bh)));
+  lCam = {k, x:lBox[0] - Math.max(0, (W/k - bw)/2), y:lBox[1] - 40/k - Math.max(0, (H/k - bh - 40/k)/2)}; lApplyCam(); }
+function lBlank(){ return {stations:L_STATIONS.slice(), nodes:[], wires:[]}; }
+function lSave(){ try{ localStorage.setItem(LKEY, JSON.stringify(LD)); }catch(e){} }
+function lPush(){ lUndo.push(JSON.stringify(LD)); if(lUndo.length > 60) lUndo.shift(); }
+function lLoad(){ try{ const j = JSON.parse(localStorage.getItem(LKEY) || 'null'); if(j && Array.isArray(j.nodes)){ if(!Array.isArray(j.stations)) j.stations = L_STATIONS.slice(); return j; } }catch(e){} return lBlank(); }
+function lEl(tag, a, p){ const e = document.createElementNS(LNS, tag); for(const k in a) e.setAttribute(k, a[k]); if(p) p.appendChild(e); return e; }
+function lWrap(s, n){ const w = String(s).split(/\s+/), out = []; let line = ''; w.forEach(x=>{ if((line+' '+x).trim().length > n && line){ out.push(line); line = x; } else line = (line+' '+x).trim(); }); if(line) out.push(line); return out.slice(0,2); }
+function lPath(p, q){ const c = Math.max(30, Math.abs(q.x-p.x)/2); return `M${p.x},${p.y} C${p.x+c},${p.y} ${q.x-c},${q.y} ${q.x},${q.y}`; }
+function lPt(e){ const svg = document.getElementById('lSvg'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function lCapture(e){ try{ document.getElementById('lSvg').setPointerCapture(e.pointerId); }catch(_){} }
+
+function lRender(){
+  const svg = document.getElementById('lSvg'); if(!svg || !LD) return;
+  svg.innerHTML = '';
+  const defs = lEl('defs', {}, svg);
+  [['lArr', L_WIRE], ['lArrS', L_SEL]].forEach(([id, c])=>{ const m = lEl('marker', {id, viewBox:'0 0 10 10', refX:9, refY:5, markerWidth:7, markerHeight:7, orient:'auto-start-reverse'}, defs); lEl('path', {d:'M0,0 L10,5 L0,10 z', fill:c}, m); });
+  const gW = lEl('g', {}, svg), gN = lEl('g', {}, svg), byId = Object.fromEntries(LD.nodes.map(n=>[n.id, n]));
+  LD.wires.forEach(w=>{
+    const a = byId[w.a], b = byId[w.b]; if(!a || !b) return;
+    const p = {x:a.x+LW, y:a.y+LH/2}, q = {x:b.x-2, y:b.y+LH/2}, on = lSel && lSel.k==='w' && lSel.id===w.id;
+    const hit = lEl('path', {d:lPath(p,q), stroke:'transparent', 'stroke-width':14, fill:'none', style:'cursor:pointer', 'data-w':w.id}, gW);
+    lEl('path', {d:lPath(p,q), stroke:on?L_SEL:L_WIRE, 'stroke-width':on?2.4:1.6, fill:'none', 'marker-end':on?'url(#lArrS)':'url(#lArr)', 'data-w':w.id}, gW);
+    if(w.l){ const t = lEl('text', {x:(p.x+q.x)/2, y:(p.y+q.y)/2-6, 'text-anchor':'middle', 'font-size':11, fill:'#475569', 'paint-order':'stroke', stroke:'#fff', 'stroke-width':3, 'data-wl':w.id}, gW); t.textContent = w.l; }
+    hit.addEventListener('pointerdown', e=>{ e.stopPropagation(); lSel = {k:'w', id:w.id}; lRender(); lInspector(); });
+  });
+  LD.nodes.forEach(n=>{
+    const on = lSel && lSel.k==='n' && lSel.id===n.id;
+    const g = lEl('g', {transform:`translate(${n.x},${n.y})`, style:'cursor:grab', 'data-n':n.id}, gN);
+    lEl('rect', {class:'l-main', width:LW, height:LH, rx:8, fill:L_FILL, stroke:on?L_SEL:L_INK, 'stroke-width':on?2.4:1}, g);
+    const lines = lWrap(n.name, 22);
+    lines.forEach((s,i)=>{ const t = lEl('text', {x:LW/2, y:LH/2 - (lines.length-1)*7 + i*14 + 4, 'text-anchor':'middle', 'font-size':12.5, 'font-weight':600, fill:L_INK}, g); t.textContent = s; });
+    const pin = lEl('circle', {cx:0, cy:LH/2, r:5, fill:'#fff', stroke:L_INK}, g);
+    const pout = lEl('circle', {cx:LW, cy:LH/2, r:6, fill:L_INK, stroke:'#fff', 'stroke-width':1.5, style:'cursor:crosshair'}, g);
+    pout.addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); lCapture(e); const pt = lPt(e); lWire = {a:n.id, x:pt.x, y:pt.y}; lGhostWire(); });
+    g.addEventListener('pointerdown', e=>{ if(e.button > 0) return; e.stopPropagation(); e.preventDefault(); lCapture(e); lPush(); const pt = lPt(e);
+      lDrag = {id:n.id, dx:pt.x-n.x, dy:pt.y-n.y, moved:false}; g.style.cursor = 'grabbing';
+      if(!(lSel && lSel.k==='n' && lSel.id===n.id)){ lSel = {k:'n', id:n.id}; lInspector(); lMark(n.id); } });
+  });
+  const xs = LD.nodes.map(n=>n.x), ys = LD.nodes.map(n=>n.y);
+  lBox = [(xs.length?Math.min(...xs):0) - 30, (ys.length?Math.min(...ys):0) - 30, (xs.length?Math.max(...xs)+LW:600) + 40, (ys.length?Math.max(...ys)+LH:300) + 30];
+  lApplyCam(); lSave();
+}
+function lMark(id){ document.querySelectorAll('#lSvg g[data-n] > rect.l-main').forEach(r=>{ const on = r.parentNode.dataset.n===id; r.setAttribute('stroke-width', on?2.4:1); r.setAttribute('stroke', on?L_SEL:L_INK); }); }
+// light update while dragging: move the box and its arrows only
+function lLight(){
+  const byId = Object.fromEntries(LD.nodes.map(n=>[n.id, n]));
+  document.querySelectorAll('#lSvg g[data-n]').forEach(g=>{ const n = byId[g.dataset.n]; if(n) g.setAttribute('transform', `translate(${n.x},${n.y})`); });
+  LD.wires.forEach(w=>{ const a = byId[w.a], b = byId[w.b]; if(!a || !b) return; const p = {x:a.x+LW, y:a.y+LH/2}, q = {x:b.x-2, y:b.y+LH/2};
+    document.querySelectorAll(`#lSvg [data-w="${w.id}"]`).forEach(e=>e.setAttribute('d', lPath(p,q)));
+    const t = document.querySelector(`#lSvg [data-wl="${w.id}"]`); if(t){ t.setAttribute('x', (p.x+q.x)/2); t.setAttribute('y', (p.y+q.y)/2-6); } });
+  lGhostWire();
+}
+function lGhostWire(){
+  const svg = document.getElementById('lSvg'); let gl = svg.querySelector('#lGhost');
+  if(!lWire){ if(gl) gl.remove(); return; }
+  const a = LD.nodes.find(n=>n.id===lWire.a); if(!a) return;
+  if(!gl) gl = lEl('path', {id:'lGhost', stroke:L_SEL, 'stroke-dasharray':'5 4', 'stroke-width':1.6, fill:'none', 'pointer-events':'none'}, svg);
+  gl.setAttribute('d', lPath({x:a.x+LW, y:a.y+LH/2}, {x:lWire.x, y:lWire.y}));
+}
+// the palette: one box per station; drag onto the canvas, or click to add
+function lPalette(){
+  document.getElementById('lPal').innerHTML = LD.stations.map((s,i)=>`<button class="l-pb" data-i="${i}" title="Drag onto the canvas, or click to add">${lEsc(s)}</button>`).join('');
+  document.querySelectorAll('#lPal .l-pb').forEach(b=>b.addEventListener('pointerdown', e=>{ if(e.button > 0) return; e.preventDefault(); lPalDrag = {name:LD.stations[+b.dataset.i], x0:e.clientX, y0:e.clientY, moved:false, ghost:null}; }));
+}
+function lPalMove(e){
+  const d = lPalDrag; if(!d) return;
+  if(!d.moved && Math.hypot(e.clientX-d.x0, e.clientY-d.y0) < 5) return;
+  if(!d.moved){ d.moved = true; d.ghost = document.createElement('div'); d.ghost.className = 'l-ghost'; d.ghost.textContent = d.name; document.body.appendChild(d.ghost); }
+  d.ghost.style.left = (e.clientX - 65) + 'px'; d.ghost.style.top = (e.clientY - 16) + 'px';
+}
+function lPalUp(e){
+  const d = lPalDrag; if(!d) return; lPalDrag = null; if(d.ghost) d.ghost.remove();
+  if(!d.moved){ lAdd(d.name); return; }
+  const c = document.getElementById('lCan').getBoundingClientRect();
+  if(e.clientX < c.left || e.clientX > c.right || e.clientY < c.top || e.clientY > c.bottom) return;
+  const p = lPt(e); lPush(); const n = {id:lid('n'), name:d.name, x:Math.round((p.x-LW/2)/10)*10, y:Math.round((p.y-LH/2)/10)*10, note:''};
+  LD.nodes.push(n); lSel = {k:'n', id:n.id}; lInspector(); lRender();
+}
+function lAdd(name){ lPush(); const [W,H] = lCanSize();
+  const n = {id:lid('n'), name, x:Math.round((lCam.x + W/lCam.k/2 - LW/2 + (Math.random()-.5)*80)/10)*10, y:Math.round((lCam.y + H/lCam.k/2 - LH/2 + (Math.random()-.5)*60)/10)*10, note:''};
+  LD.nodes.push(n); lSel = {k:'n', id:n.id}; lInspector(); lRender(); }
+function lInspector(){
+  const el = document.getElementById('lInsp');
+  if(!lSel){ el.innerHTML = '<span class="mute">Select a box or an arrow to name it, add a note or delete it.</span>'; return; }
+  if(lSel.k==='w'){ const w = LD.wires.find(x=>x.id===lSel.id); if(!w){ lSel = null; return lInspector(); }
+    el.innerHTML = `<b>Arrow</b><label>Label (what moves on, e.g. "cut panels")</label><input type="text" id="lwl" maxlength="60" value="${lEsc(w.l||'')}"><div class="inline"><button class="b" onclick="lDel()">Delete</button></div>`;
+    document.getElementById('lwl').oninput = e=>{ w.l = e.target.value; lRender(); }; return; }
+  const n = LD.nodes.find(x=>x.id===lSel.id); if(!n){ lSel = null; return lInspector(); }
+  el.innerHTML = `<b>Station</b><label>Name</label><input type="text" id="lnn" maxlength="60" value="${lEsc(n.name)}"><label>Note</label><input type="text" id="lno" maxlength="200" value="${lEsc(n.note||'')}"><div class="inline"><button class="b" onclick="lDel()">Delete</button></div>`;
+  document.getElementById('lnn').oninput = e=>{ n.name = e.target.value; lRender(); };
+  document.getElementById('lno').oninput = e=>{ n.note = e.target.value; lSave(); };
+}
+function lDel(){ if(!lSel) return; lPush();
+  if(lSel.k==='n'){ LD.nodes = LD.nodes.filter(n=>n.id!==lSel.id); LD.wires = LD.wires.filter(w=>w.a!==lSel.id && w.b!==lSel.id); }
+  else LD.wires = LD.wires.filter(w=>w.id!==lSel.id);
+  lSel = null; lInspector(); lRender(); }
+function lUndoIt(){ if(!lUndo.length) return; LD = JSON.parse(lUndo.pop()); lSel = null; lPalette(); lInspector(); lRender(); }
+function lClear(){ if(!LD.nodes.length) return; lPush(); LD.nodes = []; LD.wires = []; lSel = null; lInspector(); lRender(); }
+// tidy: longest-path columns, left to right, as in the Factory tab
+function lTidy(){ lPush();
+  const ns = LD.nodes, out = {}, indeg = {}; ns.forEach(n=>{ out[n.id] = []; indeg[n.id] = 0; });
+  LD.wires.forEach(w=>{ if(out[w.a] && out[w.b] && w.a!==w.b){ out[w.a].push(w.b); indeg[w.b]++; } });
+  const col = {}, state = {}, order = [];
+  const visit = v=>{ state[v] = 1; out[v].forEach(y=>{ if(!state[y]) visit(y); }); state[v] = 2; order.push(v); };
+  ns.filter(n=>!indeg[n.id]).concat(ns).forEach(n=>{ if(!state[n.id]) visit(n.id); });
+  order.reverse(); const pos = Object.fromEntries(order.map((v,i)=>[v,i]));
+  order.forEach(v=>{ col[v] = col[v]||0; out[v].forEach(y=>{ if(pos[y] > pos[v]) col[y] = Math.max(col[y]||0, col[v]+1); }); });
+  const rows = {}; ns.forEach(n=>{ const c = col[n.id]||0; (rows[c] = rows[c]||[]).push(n); });
+  Object.entries(rows).forEach(([c, list])=>list.forEach((n,i)=>{ n.x = 20 + (+c)*220; n.y = 40 + i*80; }));
+  lRender(); setTimeout(lFit, 0); }
+function lJSON(){ return JSON.stringify(Object.assign({copyright:'© Computational Classnotes · CC BY-NC-SA 4.0', made_with:'CCN Terminal builder · Factory layout', saved:new Date().toISOString()}, LD), null, 1); }
+function lDownload(name, data, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
+function lSvgText(){ const s = document.getElementById('lSvg').cloneNode(true); s.setAttribute('xmlns', LNS); s.setAttribute('font-family', 'system-ui, sans-serif'); s.querySelector('#lGhost')?.remove();
+  const w = lBox[2]-lBox[0], h = lBox[3]-lBox[1]+24; s.setAttribute('viewBox', `${lBox[0]} ${lBox[1]} ${w} ${h}`); s.setAttribute('width', w); s.setAttribute('height', h); s.removeAttribute('style'); s.removeAttribute('id');
+  const t = document.createElementNS(LNS, 'text'); t.setAttribute('x', lBox[0]+10); t.setAttribute('y', lBox[1]+h-10); t.setAttribute('font-size', 11); t.setAttribute('fill', '#64748b');
+  t.textContent = 'CCN Terminal · factory layout · © Computational Classnotes · CC BY-NC-SA 4.0'; s.appendChild(t); return new XMLSerializer().serializeToString(s); }
+function lOpenFile(inp){ const f = inp.files[0]; if(!f) return; f.text().then(t=>{ try{ const j = JSON.parse(t); if(!Array.isArray(j.nodes) || !Array.isArray(j.wires)) throw 0;
+  lPush(); ['copyright','made_with','saved'].forEach(k=>delete j[k]); if(!Array.isArray(j.stations)) j.stations = LD.stations; LD = j; lSel = null; lPalette(); lInspector(); lRender(); setTimeout(lFit, 0);
+  }catch(e){ document.getElementById('lInsp').innerHTML = '<span class="st bad">That file is not a factory layout.</span>'; } }); inp.value = ''; }
+function lPrint(){
+  let pa = document.getElementById('lPrint'); if(!pa){ pa = document.createElement('div'); pa.id = 'lPrint'; document.body.appendChild(pa); }
+  pa.innerHTML = `<div style="font:600 14pt system-ui;margin:0 0 6px">Factory layout</div><div style="font:9pt system-ui;color:#555;margin-bottom:8px">${lEsc(new Date().toLocaleString('en-GB',{dateStyle:'long',timeStyle:'short'}))}</div>${lSvgText()}<div style="font:9pt system-ui;color:#555;margin-top:8px">© Computational Classnotes · CC BY-NC-SA 4.0</div>`;
+  pa.querySelector('svg').style.cssText = 'width:100%;height:auto';
+  document.body.classList.add('l-printing'); setTimeout(()=>{ window.print(); document.body.classList.remove('l-printing'); }, 150);
+}
+function lInit(){
+  LD = lLoad(); lPalette(); lInspector();
+  const svg = document.getElementById('lSvg'), can = document.getElementById('lCan');
+  document.getElementById('lAddB').onclick = ()=>{ const i = document.getElementById('lNew'), v = i.value.trim(); if(!v) return; lPush(); if(!LD.stations.includes(v)) LD.stations.push(v); i.value = ''; lPalette(); lSave(); };
+  document.getElementById('lNew').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('lAddB').click(); } });
+  window.addEventListener('pointermove', e=>{
+    if(lPalDrag){ lPalMove(e); return; }
+    if(lPan){ const dx = e.clientX-lPan.sx, dy = e.clientY-lPan.sy; if(Math.hypot(dx,dy) > 3) lPan.moved = true; lCam.x = lPan.cx - dx/lCam.k; lCam.y = lPan.cy - dy/lCam.k; lApplyCam(); return; }
+    if(lDrag){ const n = LD.nodes.find(x=>x.id===lDrag.id); if(!n) return; const p = lPt(e), nx = Math.round((p.x-lDrag.dx)/10)*10, ny = Math.round((p.y-lDrag.dy)/10)*10;
+      if(nx!==n.x || ny!==n.y){ n.x = nx; n.y = ny; lDrag.moved = true; lLight(); } }
+    else if(lWire){ const p = lPt(e); lWire.x = p.x; lWire.y = p.y; lGhostWire(); }
+  });
+  window.addEventListener('pointerup', e=>{
+    if(lPalDrag){ lPalUp(e); return; }
+    if(lPan){ const moved = lPan.moved; lPan = null; can.classList.remove('l-panning'); if(!moved && lSel){ lSel = null; lInspector(); lRender(); } return; }
+    if(lDrag){ if(!lDrag.moved) lUndo.pop(); lDrag = null; lRender(); }
+    if(lWire){ const p = lPt(e), b = LD.nodes.find(n=>p.x>=n.x-12 && p.x<=n.x+LW && p.y>=n.y-6 && p.y<=n.y+LH+6 && n.id!==lWire.a);
+      if(b && !LD.wires.some(w=>w.a===lWire.a && w.b===b.id)){ lPush(); LD.wires.push({id:lid('w'), a:lWire.a, b:b.id, l:''}); }
+      lWire = null; lGhostWire(); lRender(); }
+  });
+  window.addEventListener('pointercancel', ()=>{ if(lPalDrag){ lPalDrag.ghost?.remove(); lPalDrag = null; } if(lDrag){ lDrag = null; lRender(); } if(lWire){ lWire = null; lRender(); } lPan = null; });
+  svg.addEventListener('dragstart', e=>e.preventDefault());
+  can.addEventListener('pointerdown', e=>{ const t = e.target; if(e.button > 0) return;
+    if(t===svg || t===can || (t.tagName==='path' && !t.dataset.w) || t.tagName==='defs'){ e.preventDefault(); try{ can.setPointerCapture(e.pointerId); }catch(_){}
+      lPan = {sx:e.clientX, sy:e.clientY, cx:lCam.x, cy:lCam.y, moved:false}; can.classList.add('l-panning'); } });
+  can.addEventListener('wheel', e=>{ e.preventDefault(); const r = can.getBoundingClientRect(), unit = e.deltaMode===1 ? 33 : e.deltaMode===2 ? 400 : 1, dy = e.deltaY*unit, dx = e.deltaX*unit;
+    if(e.shiftKey){ lCam.x += (dx||dy)/lCam.k; lApplyCam(); return; }
+    if(e.altKey){ lCam.x += dx/lCam.k; lCam.y += dy/lCam.k; lApplyCam(); return; }
+    lZoomAt(Math.exp(-Math.max(-300, Math.min(300, dy))*0.0018), e.clientX-r.left, e.clientY-r.top); }, {passive:false});
+  window.addEventListener('resize', ()=>lApplyCam());
+  let gk = 1;   // Safari trackpad pinch
+  can.addEventListener('gesturestart', e=>{ e.preventDefault(); gk = 1; });
+  can.addEventListener('gesturechange', e=>{ e.preventDefault(); const r = can.getBoundingClientRect(); lZoomAt(e.scale/gk, e.clientX-r.left, e.clientY-r.top); gk = e.scale; });
+  can.addEventListener('gestureend', e=>e.preventDefault());
+  const touches = new Map(); let pinch = null;   // two fingers: pinch to zoom, move to pan
+  can.addEventListener('pointerdown', e=>{ if(e.pointerType!=='touch') return; touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(touches.size===2){ const [a,b] = [...touches.values()]; pinch = {d:Math.hypot(a.x-b.x, a.y-b.y)||1, mx:(a.x+b.x)/2, my:(a.y+b.y)/2}; lPan = null; lDrag = null; lWire = null; } }, true);
+  can.addEventListener('pointermove', e=>{ if(!touches.has(e.pointerId)) return; touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(pinch && touches.size===2){ const [a,b] = [...touches.values()], d = Math.hypot(a.x-b.x, a.y-b.y)||1, mx = (a.x+b.x)/2, my = (a.y+b.y)/2, r = can.getBoundingClientRect();
+      lCam.x -= (mx-pinch.mx)/lCam.k; lCam.y -= (my-pinch.my)/lCam.k; lZoomAt(d/pinch.d, mx-r.left, my-r.top); pinch = {d, mx, my}; } }, true);
+  const tEnd = e=>{ touches.delete(e.pointerId); if(touches.size < 2) pinch = null; };
+  can.addEventListener('pointerup', tEnd, true); can.addEventListener('pointercancel', tEnd, true);
+  // keys work only while the pointer or the focus is on the layout, and never while typing
+  let lHot = false; document.getElementById('layoutPanel').addEventListener('pointerenter', ()=>lHot = true); document.getElementById('layoutPanel').addEventListener('pointerleave', ()=>lHot = false);
+  document.addEventListener('keydown', e=>{ if(!lHot) return; if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if(e.key==='Delete' || e.key==='Backspace'){ if(lSel){ e.preventDefault(); lDel(); } }
+    if((e.ctrlKey||e.metaKey) && e.key==='z'){ e.preventDefault(); lUndoIt(); }
+    const step = 60/lCam.k, mv = {ArrowLeft:[-step,0], ArrowRight:[step,0], ArrowUp:[0,-step], ArrowDown:[0,step]}[e.key];
+    if(mv){ e.preventDefault(); if(e.shiftKey){ lPush(); LD.nodes.forEach(n=>{ n.x += Math.round(mv[0]/10)*10; n.y += Math.round(mv[1]/10)*10; }); lRender(); } else { lCam.x += mv[0]; lCam.y += mv[1]; lApplyCam(); } } });
+  lRender(); setTimeout(lFit, 0);
+}
+lInit();
+</script>
 <script id="ccn-update-script">
 {
 /* ---------- UPDATE: reload the app's newest version on the user's click (common/app-delivery.md, 7) ---------- */
