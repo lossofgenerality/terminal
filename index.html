@@ -127,7 +127,7 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px 
 
 <script>
 'use strict';
-const APP_BUILD = '2026.12.08-0540';   // build number, stamped at each commit
+const APP_BUILD = '2026.12.08-0545';   // build number, stamped at each commit
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const st = (el, cls, text) => { el.className = 'st ' + (cls || ''); el.textContent = text || ''; };
@@ -374,6 +374,7 @@ function makeZip(files) {      // files: [{name, data: Uint8Array}], stored with
 /* ---------- 5 · Factory layout: boxes and arrows (after CDN Healthcare's Factory tab; gestures as in its docs/ui-ergonomics.md) ---------- */
 // SFX Ray's stations, as its management gave them (8 December 2026): order processing (the start of every pipeline), cutting, four sewers each with their own terminal, quality assurance (Bea's), shipping.
 const L_STATIONS = ['Order Processing', 'Cutting area', 'Embroidery', 'Sewing 1', 'Sewing 2', 'Sewing 3', 'Sewing 4', 'Quality assurance', 'Shipping'];
+const L_SAMPLE_V = 3;   // the sample's version: a layout that is an older sample, untouched in its names, is replaced by the newest
 const L_OLD = ['Station 1', 'Station 2', 'Station 3', 'Station 4', 'Station 5', 'Station 6'];   // the placeholders before
 // the first layout: cutting feeds the four sewers, who feed quality assurance, then shipping
 function lStart(){
@@ -381,7 +382,7 @@ function lStart(){
   const ord = N('Order Processing', 320, 20), cut = N('Cutting area', 320, 130), emb = N('Embroidery', 320, 240), sew = [1,2,3,4].map(i => N('Sewing ' + i, 20 + (i-1)*200, 350)), qa = N('Quality assurance', 320, 460), ship = N('Shipping', 320, 570);
   ord.note = 'The start of every pipeline'; emb.note = "SFX Ray's logos are sewn into the aprons"; qa.note = "Bea's station";
   const W = (a, b) => ({id:lid('w'), a:a.id, b:b.id, l:''});
-  return {stations:L_STATIONS.slice(), nodes:[ord, cut, emb, ...sew, qa, ship], wires:[W(ord, cut), W(cut, emb), ...sew.map(s => W(emb, s)), ...sew.map(s => W(s, qa)), W(qa, ship)]};
+  return {sample:L_SAMPLE_V, stations:L_STATIONS.slice(), nodes:[ord, cut, emb, ...sew, qa, ship], wires:[W(ord, cut), W(cut, emb), ...sew.map(s => W(emb, s)), ...sew.map(s => W(s, qa)), W(qa, ship)]};
 }
 // SAMPLE LAYOUT: SFX Ray's line, from order processing to shipping (undoable; the stations added by hand stay in the list)
 function lSample(){ lPush(); const S = lStart(); S.stations = [...L_STATIONS, ...LD.stations.filter(x => !L_STATIONS.includes(x))]; LD = S; lSel = null; lPalette(); lInspector(); lRender(); setTimeout(lFit, 0);
@@ -409,6 +410,7 @@ function lLoad(){ try{ const j = JSON.parse(localStorage.getItem(LKEY) || 'null'
     if(!Array.isArray(j.stations)) j.stations = L_STATIONS.slice();
     j.stations = [...L_STATIONS, ...j.stations.filter(s => !L_OLD.includes(s) && !L_STATIONS.includes(s))];   // SFX's names replace the old placeholders; stations added by hand are kept
     if(!j.nodes.length) return lStart();
+    if(j.sample !== L_SAMPLE_V && j.nodes.every(n => L_STATIONS.includes(n.name) || L_OLD.includes(n.name))) return lStart();
     return j; } }catch(e){} return lStart(); }
 function lEl(tag, a, p){ const e = document.createElementNS(LNS, tag); for(const k in a) e.setAttribute(k, a[k]); if(p) p.appendChild(e); return e; }
 function lWrap(s, n){ const w = String(s).split(/\s+/), out = []; let line = ''; w.forEach(x=>{ if((line+' '+x).trim().length > n && line){ out.push(line); line = x; } else line = (line+' '+x).trim(); }); if(line) out.push(line); return out.slice(0,2); }
