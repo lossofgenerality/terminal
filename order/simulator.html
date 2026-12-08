@@ -18,7 +18,8 @@ main { max-width:1320px; margin:0 auto; padding:8px 18px 26px; display:grid; gap
 h1 { font-size:23px; margin:0 } h2 { font-size:15px; margin:0 0 8px } .sub { color:var(--mute); font-size:12.5px }
 .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px }
 .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap } .grow { flex:1 }
-button.b { font:inherit; font-size:13.5px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer }
+button.b, a.b { display:inline-block; font:inherit; font-size:13.5px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer }
+a.b:hover { filter:brightness(1.06) }
 button.b.p { background:var(--accent); border-color:var(--accent); color:#fff }
 select, input[type=number] { font:inherit; font-size:13.5px; padding:5px 8px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink) }
 input[type=number] { width:70px }
@@ -53,7 +54,7 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 22px 
   </header>
 
   <section class="panel row" style="gap:14px">
-    <button class="b p" id="run">Start</button><button class="b" id="step">Step 10 min</button><button class="b" id="reset">Reset</button><a class="b" id="toJournal" href="../journal/?source=simulator" target="ccn-journal-sim" style="text-decoration:none">Open in the Journal ↗</a>
+    <button class="b p" id="run">Start</button><button class="b" id="step">Step 10 min</button><button class="b" id="reset">Reset</button><a class="b" id="toJournal" href="../journal/?source=simulator" target="ccn-journal-sim" style="text-decoration:none;background:#fa8f2b;border-color:#fa8f2b;color:#fff;font-weight:600">Open in the Journal ↗</a>
     <div class="clock" id="clock" title="Simulated time">Mon 08:00</div>
     <label class="k">Speed<select id="speed"><option value="1">1 min/s</option><option value="5">5 min/s</option><option value="15" selected>15 min/s</option><option value="30">30 min/s</option><option value="60">1 h/s</option></select></label>
     <label class="k">Orders per hour<input type="number" id="rate" min="0.2" max="12" step="0.2" value="1.5"></label>
