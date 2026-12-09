@@ -32,6 +32,8 @@
 
 2.2. Not locked, because they were not part of the request: the Terminal builder, the authoring page, the demonstration pages, the SFX Ray manual and the Apron Builder. Any of these can be added to the same lock with a single command (section 6.4).
 
+2.3. **Pages with their own sign-in** (addendum, 04:45 UTC). The demonstration station (`/demo/`) and the authoring page in test mode (`/author/?mock=1`) now accept any key on the ring at their own sign-in, as well as their public test key. The check runs in the browser against the same sealed copies (`lock_org.py admit`). Where a page signs in through the Wolfram service, as the authoring page and the Journal's service view (`/journal/?source=service`) do, the service decides. The keys are accepted there only once the service release in section 8.4 is done.
+
 ## 3. Who holds a key
 
 | Holder | Kind of key | Role in the service (section 8) |

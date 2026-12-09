@@ -82,7 +82,26 @@ h1 { font-size:22px; margin:4px 0 0 }
 [hidden] { display:none !important }
 footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px }
 </style>
-</head>
+<script id="ccn-org-admit">/* ADMIN KEYS (lock_org.py admit): the sign-in also accepts a key on SFX Ray's ring, checked in the browser. No key or name here. */
+window.ccnOrgAdmit = (() => {
+  const R = {"org": "sfx-ray", "id": "e80937b01746dd44", "salt": "3BWcm9+sPmNN5FDXYfLQ9w==", "rounds": 600000, "wraps": [{"i": "Ck0gsDXtDsiy4SIK", "c": "DRNaRjZj1LinHdpN4PYB7fyIKDehZ2R5ppzP80jwxUD4YhRQrAaZMGluBLdd9ipF"}, {"i": "WejzFZihCN6qvoD7", "c": "3Eq/pVUJBmCNzZroJpwMlhA+6KDoY3uSwBcn6qG26ljUhcWsULmOl8iMPVgjtJez"}, {"i": "kM8M/0X5tU1beOuR", "c": "pTP1ttYD3UatA7vCxoZZBeNl/b1Wcz4qOcLjeWnjqNUW2pdoAu9Vq9Hsw9n3COam"}, {"i": "Mt12sm25sBKbinI2", "c": "EjlehZmxnCRIzEhw4/jbLq+3xdAwi6BJGBMtlQoQz6Xl1V9zhgVJQYF4ONdtf/Pi"}]}, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  return async key => {
+    try {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
+      const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: d64(R.salt), iterations: R.rounds, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      for (const w of R.wraps) {
+        try {
+          const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d64(w.i) }, kek, d64(w.c));
+          const K = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['decrypt']);
+          try { localStorage.setItem('ccn-org-key:' + R.org, JSON.stringify({ id: R.id, jwk: await crypto.subtle.exportKey('jwk', K) })); } catch (e) {}
+          return true;
+        } catch (e) {}
+      }
+    } catch (e) {}
+    return false;
+  };
+})();
+</script>\n</head>
 <body>
 <main>
   <header class="row" style="justify-content:space-between; align-items:center">
@@ -421,7 +440,7 @@ async function checkPasskey(p) {        // -> { ok, done: [task names] }
   const a = CFG.auth || {};
   if (a.mode === 'hash') return { ok: (await sha256Hex(a.salt + ':' + p)) === a.hash, done: localDone(), jobs: MOCK ? authoredJobs() : null };
   if (a.mode === 'remote') {
-    if (MOCK) return { ok: p === '123', done: localDone(), jobs: authoredJobs() };
+    if (MOCK) return { ok: p === '123' || (window.ccnOrgAdmit ? await window.ccnOrgAdmit(p) : false), done: localDone(), jobs: authoredJobs() };   /* 123, or an admin key on the ring */
     const j = await service({ action: 'signin', passkey: p });
     const jobs = Array.isArray(j.jobs) ? j.jobs.filter(x => x && x.id != null && x.name).map(x => ({ id: String(x.id), name: String(x.name), from: 'service' })) : null;
     return { ok: accepted(j), done: Array.isArray(j.done) ? j.done.map(String) : localDone(), jobs, token: typeof j.token === 'string' && /^[0-9a-f]{64}$/.test(j.token) ? j.token : '' };

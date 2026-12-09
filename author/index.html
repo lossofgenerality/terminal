@@ -69,7 +69,26 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons-ccn/apple-touch-icon.png">
 <meta name="theme-color" content="#fa8f2b">
-</head>
+<script id="ccn-org-admit">/* ADMIN KEYS (lock_org.py admit): the sign-in also accepts a key on SFX Ray's ring, checked in the browser. No key or name here. */
+window.ccnOrgAdmit = (() => {
+  const R = {"org": "sfx-ray", "id": "e80937b01746dd44", "salt": "3BWcm9+sPmNN5FDXYfLQ9w==", "rounds": 600000, "wraps": [{"i": "Ck0gsDXtDsiy4SIK", "c": "DRNaRjZj1LinHdpN4PYB7fyIKDehZ2R5ppzP80jwxUD4YhRQrAaZMGluBLdd9ipF"}, {"i": "WejzFZihCN6qvoD7", "c": "3Eq/pVUJBmCNzZroJpwMlhA+6KDoY3uSwBcn6qG26ljUhcWsULmOl8iMPVgjtJez"}, {"i": "kM8M/0X5tU1beOuR", "c": "pTP1ttYD3UatA7vCxoZZBeNl/b1Wcz4qOcLjeWnjqNUW2pdoAu9Vq9Hsw9n3COam"}, {"i": "Mt12sm25sBKbinI2", "c": "EjlehZmxnCRIzEhw4/jbLq+3xdAwi6BJGBMtlQoQz6Xl1V9zhgVJQYF4ONdtf/Pi"}]}, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  return async key => {
+    try {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
+      const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: d64(R.salt), iterations: R.rounds, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      for (const w of R.wraps) {
+        try {
+          const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d64(w.i) }, kek, d64(w.c));
+          const K = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['decrypt']);
+          try { localStorage.setItem('ccn-org-key:' + R.org, JSON.stringify({ id: R.id, jwk: await crypto.subtle.exportKey('jwk', K) })); } catch (e) {}
+          return true;
+        } catch (e) {}
+      }
+    } catch (e) {}
+    return false;
+  };
+})();
+</script>\n</head>
 <body>
 <header>
   <h1>CCN Terminal — Job Authoring</h1>
@@ -297,7 +316,7 @@ async function svc(body) {
   if (MOCK) {
     await new Promise(r => setTimeout(r, 200));
     const MT = 'f'.repeat(64);       // test mode's stand-in token
-    if (body.action === 'authorSignin') return body.authorKey === '123' ? { ok: true, token: MT } : { ok: false, message: 'The author key was not accepted.' };
+    if (body.action === 'authorSignin') return (body.authorKey === '123' || (window.ccnOrgAdmit && await window.ccnOrgAdmit(body.authorKey))) ? { ok: true, token: MT } : { ok: false, message: 'The author key was not accepted.' };
     if (body.authorKey !== '123' && body.authorToken !== MT) return { ok: false, message: 'The author key was not accepted.' };
     const S = mockStore(), save = () => { try { localStorage.setItem(MOCK_KEY, JSON.stringify(S)); } catch (e) {} };
     if (body.action === 'listJobs') return { ok: true, jobs: Object.values(S).map(j => ({ id: j.id, name: j.name })) };
