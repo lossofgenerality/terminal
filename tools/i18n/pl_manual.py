@@ -167,6 +167,7 @@ B = {
 'Build trade orders for vests and aprons, then copy, export or print them. It works offline too.': 'Twórz zamówienia handlowe na kamizelki i fartuchy, a potem kopiuj, eksportuj lub drukuj. Działa także bez internetu.',
 '<a class="btn" href="https://lossofgenerality.github.io/SFX-Apron-Order/">Open Apron Builder</a>': '<a class="btn" href="https://lossofgenerality.github.io/SFX-Apron-Order/">Otwórz Apron Builder</a>',
 "Line simulator": "Symulator linii",
+"Dark": "Ciemny", "Light": "Jasny", "Dark or light": "Ciemny lub jasny",
 "Practice, for everyone": "Ćwiczenie, dla wszystkich",
 "Made-up orders arrive, are split into jobs and travel through your stations: each station lights up while it works, and each queue is shown first in, first served. Try the speed, the number of orders and the times per piece.": "Zmyślone zamówienia napływają, są dzielone na zadania i przechodzą przez wasze stanowiska: każde stanowisko podświetla się, gdy pracuje, a każda kolejka jest pokazana według zasady kto pierwszy, ten pierwszy obsłużony. Wypróbuj szybkość, liczbę zamówień i czasy na sztukę.",
 '<a class="btn" href="../../order/simulator.html">Open the simulator</a>': '<a class="btn" href="../../order/simulator.html">Otwórz symulator</a>',

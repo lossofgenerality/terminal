@@ -112,7 +112,7 @@ E3 = {
 "This job is already in the line.": "To zadanie jest już na linii.",
 "The order has no quote number.": "Zamówienie nie ma numeru oferty.",
 "The diagram has no stations.": "Schemat nie ma stanowisk.",
-"Your key": "Twój klucz",
+"Your key": "Twój klucz", "Dark": "Ciemny", "Light": "Jasny", "Dark or light": "Ciemny lub jasny",
 "Simulator": "Symulator", "Open in the Journal ↗": "Otwórz w Dzienniku ↗", "Made-up orders from the": "Zmyślone zamówienia z", "line simulator": "symulatora linii",
 "in this browser; the floor follows its clock and refreshes every two seconds while it runs.": "w tej przeglądarce; hala podąża za jego zegarem i odświeża się co dwie sekundy, gdy działa.", "Mon": "pon.", "Tue": "wt.", "Wed": "śr.", "Thu": "czw.", "Fri": "pt.", "Sat": "sob.", "Sun": "niedz.",
 "taken in": "przyjęto", "released": "zwolniono", "goods received": "towar otrzymany", "passed through": "przejście bez pracy", "done": "wykonano",
