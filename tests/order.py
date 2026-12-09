@@ -2,7 +2,7 @@
 Run: python3 -m http.server 8765 in the repository, then python3 tests/order.py. PDF.js is served from a local copy if PDFJS_DIR is set."""
 import os, re, sys, json
 from playwright.sync_api import sync_playwright
-BASE = os.environ.get('BASE', 'http://localhost:8765/order/index.html?test=1')
+BASE = os.environ.get('BASE', 'http://localhost:8765/_src/order/index.html?test=1')   # the readable page; the published one is locked
 PDFJS_DIR = os.environ.get('PDFJS_DIR', '')
 fails = []
 def ok(c, m):

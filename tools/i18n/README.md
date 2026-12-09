@@ -10,7 +10,8 @@
    3.3. `build_i18n.py`: writes the dictionary and the switcher into a page, between `<!-- ccn-i18n:start -->` and `<!-- ccn-i18n:end -->`.
 4. **After changing a page's English text, or the dictionaries:**
    ```
-   python3 tools/i18n/build_i18n.py index.html ui author/index.html ui journal/index.html ui terminal-template.html ui manual/sfx-ray/index.html manual
+   python3 tools/i18n/build_i18n.py index.html ui author/index.html ui _src/journal/index.html ui terminal-template.html ui manual/sfx-ray/index.html manual _src/order/index.html ui _src/order/simulator.html ui
+   (the readable Journal, Order Processing and simulator are in _src/; lock them again afterwards with ccn-sfx-ray/tools/lock_org.py)
    ```
    then rebuild `demo/` and `live/` from the template. The welcome page's source (GitHub ccn-sfx-ray, `welcome/source.html`) takes the block in its `<head>` (kind `welcome`), and is then locked again with `tools/lock_welcome.py`.
 5. **A new English text with no Polish** simply stays in English; add it to the dictionaries and rebuild.
