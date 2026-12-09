@@ -190,7 +190,7 @@ const clean = v => String(v || '').trim();
 /* receipts: Confirmed (bold green) once the service has a click; Press again! (bold full red) when it has not, after 5 s */
 const CONF = '<b class="conf">Confirmed</b>', AGAIN = '<b class="pressagain">Press again!</b>';
 /* keys: every space and quote mark is dropped, anywhere (owner's rule), the same rule as the service: "123", '1 2 3', “123” all mean 123 */
-const keyClean = v => String(v || '').replace(/[\s"'`“”‘’„«»]/g, '');
+const keyClean = v => String(v || '').replace(/[\s"\'`‘’‚‛“”„‟′″«»‹›＂＇]/g, '');
 const st = (el, cls, text) => { el.className = 'st ' + (cls || ''); el.textContent = text || ''; };
 
 /* ---------- messaging: two-way, through the service; a reply is optional ----------

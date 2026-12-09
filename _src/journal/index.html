@@ -542,7 +542,7 @@ setInterval(() => { if (SOURCE !== 'simulator' || !D || document.visibilityState
 const RAW = { meta: null, events: new Map() };
 function signinView(msg) {
   $('#app').innerHTML = `<div class="card signin"><h2>Journal sign-in</h2><div class="sub" style="margin:6px 0 16px">For managers. Your one CCN key opens every tool you are allowed. It is sent once; the session that follows uses a token.</div><form id="mform"><label for="mkey" style="display:block;font-size:12px;color:var(--dim);margin-bottom:6px">Your key</label><input id="mkey" type="password" autocomplete="current-password" style="width:100%"><div style="color:#FCA5A5;font-size:13px;margin-top:8px">Warning: Unauthorized Access Forbidden</div><div class="sub" id="mstat" role="status" style="margin-top:8px">${esc(msg || '')}</div><button class="btn primary" style="margin-top:14px">Sign in</button></form></div>`;
-  $('#mform').onsubmit = async e => { e.preventDefault(); const k = $('#mkey').value.replace(/[\s"'`“”‘’„«»]/g, '');  /* every space and quote mark dropped (owner's rule) */ $('#mstat').textContent = 'Checking…';
+  $('#mform').onsubmit = async e => { e.preventDefault(); const k = $('#mkey').value.replace(/[\s"\'`‘’‚‛“”„‟′″«»‹›＂＇]/g, '');  /* every space and quote mark dropped (owner's rule) */ $('#mstat').textContent = 'Checking…';
     try { const j = await svc({ action: 'managerSignin', managerKey: k }); if (!j.ok || !j.token) { $('#mstat').textContent = j.message === 'Unknown action.' ? 'The service does not offer the Journal yet: it comes with the next ff_terminal release.' : (j.message || 'The key was not accepted.'); return; } managerToken = j.token; $('#mkey').value = ''; await load(); go(S.view); } catch (err) { $('#mstat').textContent = err.message; } };
 }
 (async () => {

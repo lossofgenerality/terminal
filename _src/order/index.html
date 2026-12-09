@@ -174,7 +174,7 @@ async function call(fn, payload) {
 
 /* ---------- sign in (test: key 123; live: one key per person, role orders) ---------- */
 async function signIn() {
-  const k = $('#key').value.replace(/[\s"'“”‘’]/g, '');
+  const k = $('#key').value.replace(/[\s"\'`‘’‚‛“”„‟′″«»‹›＂＇]/g, '');
   if (!k) return st($('#sstat'), 'bad', 'Please enter your key.');
   st($('#sstat'), '', 'Checking…');
   if (TEST) { if (k !== '123') return st($('#sstat'), 'bad', 'The key was not accepted.'); person = 'Practice'; return started(); }
