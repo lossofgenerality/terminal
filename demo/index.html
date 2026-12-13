@@ -84,7 +84,7 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px 
 </style>
 <script id="ccn-org-admit">/* ADMIN KEYS (lock_org.py admit): the sign-in also accepts a key on SFX Ray's ring, checked in the browser. No key or name here. */
 window.ccnOrgAdmit = (() => {
-  const R = {"org": "sfx-ray", "id": "e80937b01746dd44", "salt": "3BWcm9+sPmNN5FDXYfLQ9w==", "rounds": 600000, "wraps": [{"i": "Ck0gsDXtDsiy4SIK", "c": "DRNaRjZj1LinHdpN4PYB7fyIKDehZ2R5ppzP80jwxUD4YhRQrAaZMGluBLdd9ipF"}, {"i": "WejzFZihCN6qvoD7", "c": "3Eq/pVUJBmCNzZroJpwMlhA+6KDoY3uSwBcn6qG26ljUhcWsULmOl8iMPVgjtJez"}, {"i": "kM8M/0X5tU1beOuR", "c": "pTP1ttYD3UatA7vCxoZZBeNl/b1Wcz4qOcLjeWnjqNUW2pdoAu9Vq9Hsw9n3COam"}, {"i": "Mt12sm25sBKbinI2", "c": "EjlehZmxnCRIzEhw4/jbLq+3xdAwi6BJGBMtlQoQz6Xl1V9zhgVJQYF4ONdtf/Pi"}]}, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const R = {"org": "sfx-ray", "id": "72d69ac17bbf8c93", "salt": "/rsgfboGijbLqil0lEiHyQ==", "rounds": 600000, "wraps": [{"i": "sWIfuw0jn4ezu8dY", "c": "BsHlm7g7DuQs3vCnYfTz5A85+/dqA8oc1JGWqm2uMmn7tQC7/1Eh30gb2xj6Yhzx"}, {"i": "ienVViquEhrwsb2V", "c": "ORSPIfzfMwPXMGTPlnW78JgRx+IxqQBuxS87ykqPg9uMOsr7cuYdcwW4jSLy9Ice"}, {"i": "Z+ICgbKeYDhUgGJp", "c": "gW1dUzPoihFjG1FagshfOG+CXdE1bYOkTTxW3TCfl6vPLz8A/PAIN/bvQs3U80Xl"}, {"i": "Nh/e59tsOcDNqi4I", "c": "/8RwVLbKcUXqobY+7KPcWASo/myDjfbnw8nUrGFXO5FX2mLSvS1wgqcSYNFHiuXW"}]}, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   return async key => {
     try {
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
