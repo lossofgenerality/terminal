@@ -84,9 +84,18 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px 
 </style>
 <script id="ccn-org-admit">/* ADMIN KEYS (lock_org.py admit): the sign-in also accepts a key on SFX Ray's ring, checked in the browser. No key or name here. */
 window.ccnOrgAdmit = (() => {
-  const R = {"org": "sfx-ray", "id": "72d69ac17bbf8c93", "salt": "/rsgfboGijbLqil0lEiHyQ==", "rounds": 600000, "wraps": [{"i": "sWIfuw0jn4ezu8dY", "c": "BsHlm7g7DuQs3vCnYfTz5A85+/dqA8oc1JGWqm2uMmn7tQC7/1Eh30gb2xj6Yhzx"}, {"i": "ienVViquEhrwsb2V", "c": "ORSPIfzfMwPXMGTPlnW78JgRx+IxqQBuxS87ykqPg9uMOsr7cuYdcwW4jSLy9Ice"}, {"i": "Z+ICgbKeYDhUgGJp", "c": "gW1dUzPoihFjG1FagshfOG+CXdE1bYOkTTxW3TCfl6vPLz8A/PAIN/bvQs3U80Xl"}, {"i": "Nh/e59tsOcDNqi4I", "c": "/8RwVLbKcUXqobY+7KPcWASo/myDjfbnw8nUrGFXO5FX2mLSvS1wgqcSYNFHiuXW"}]}, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const B = {"org": "sfx-ray", "id": "72d69ac17bbf8c93", "salt": "/rsgfboGijbLqil0lEiHyQ==", "rounds": 600000, "wraps": [{"i": "sWIfuw0jn4ezu8dY", "c": "BsHlm7g7DuQs3vCnYfTz5A85+/dqA8oc1JGWqm2uMmn7tQC7/1Eh30gb2xj6Yhzx"}, {"i": "ienVViquEhrwsb2V", "c": "ORSPIfzfMwPXMGTPlnW78JgRx+IxqQBuxS87ykqPg9uMOsr7cuYdcwW4jSLy9Ice"}, {"i": "Z+ICgbKeYDhUgGJp", "c": "gW1dUzPoihFjG1FagshfOG+CXdE1bYOkTTxW3TCfl6vPLz8A/PAIN/bvQs3U80Xl"}, {"i": "Nh/e59tsOcDNqi4I", "c": "/8RwVLbKcUXqobY+7KPcWASo/myDjfbnw8nUrGFXO5FX2mLSvS1wgqcSYNFHiuXW"}]}, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function ring() {   /* the list of keys on CCN's cloud servers; this page's copy only until it is published */
+    try {
+      const r = await fetch('https://www.wolframcloud.com/obj/ccn2/TerminalKernel', { method: 'POST', body: new URLSearchParams({ payload_b64: btoa(JSON.stringify({ action: 'ringGet', org: B.org })) }) });
+      const x = JSON.parse(new TextDecoder().decode(d64((await r.json()).reply_b64)));
+      if (x.ok && x.ring && x.ring.id === B.id) return { ...B, ...x.ring };
+    } catch (e) {}
+    return B;
+  }
   return async key => {
     try {
+      const R = await ring();
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
       const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: d64(R.salt), iterations: R.rounds, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       for (const w of R.wraps) {
@@ -101,7 +110,8 @@ window.ccnOrgAdmit = (() => {
     return false;
   };
 })();
-</script>\n</head>
+</script>
+</head>
 <body>
 <main>
   <header class="row" style="justify-content:space-between; align-items:center">
