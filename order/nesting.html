@@ -107,7 +107,7 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:4px 0 22p
   const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   function size(){const w=cv.clientWidth,h=w*(H+80)/(W0+80);cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;cv.style.height=h+'px'}
   let t=0,play=false,last=0;
-  function draw(){const n=F.length-1,x=t*n,a=Math.min(Math.floor(x),n-1),f=x-a,A=F[a],B=F[a+1];
+  function draw(){t=Math.max(0,Math.min(1,t));const n=F.length-1,x=t*n,a=Math.min(Math.floor(x),n-1),f=x-a,A=F[a],B=F[a+1];
     const W=A.W+(B.W-A.W)*f,k=cv.width/(W0+80);cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
     cx.setTransform(k,0,0,-k,40*k,(H+40)*k);
     cx.fillStyle=css('--accent-soft');cx.fillRect(0,0,W,H);cx.strokeStyle=css('--accent');cx.lineWidth=2/k;cx.setLineDash([10/k,6/k]);cx.strokeRect(0,0,W,H);cx.setLineDash([]);
@@ -122,7 +122,7 @@ footer { text-align:center; color:var(--mute); font-size:12px; padding:4px 0 22p
   document.getElementById('theme').addEventListener('click',()=>setTimeout(draw,0));
   sl.oninput=()=>{t=sl.value/1000;draw()};
   pl.onclick=()=>{play=!play;if(t>=1)t=0;pl.textContent=play?'❚❚ Pause':'▶ Play';last=performance.now();if(play)requestAnimationFrame(tick)};
-  function tick(now){if(!play)return;t=Math.min(1,t+(now-last)/16000);last=now;sl.value=Math.round(t*1000);draw();if(t>=1){play=false;pl.textContent='▶ Play'}else requestAnimationFrame(tick)}
+  function tick(){if(!play)return;const now=performance.now();t=Math.max(0,Math.min(1,t+Math.max(0,now-last)/16000));last=now;sl.value=Math.round(t*1000);draw();if(t>=1){play=false;pl.textContent='▶ Play'}else requestAnimationFrame(tick)}
 }
 </script>
 
