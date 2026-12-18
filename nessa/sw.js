@@ -1,7 +1,7 @@
 // Nessa · Computational Datanotes · service worker: keeps the page itself available offline (as in Shifa).
 // © Computational Datanotes · All rights reserved. No copying or cloning without written permission.
 // Only the page's own files are cached. Calls to the CCN Cloud (another origin) are never cached or replayed.
-const BUILD = '2026.12.18-1808';
+const BUILD = '2026.12.18-1809';
 const CACHE = 'cdn-nessa-' + BUILD;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(new Request(u + (u.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(BUILD), { cache: 'reload' })).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return c.put(u, r); }))))); });
