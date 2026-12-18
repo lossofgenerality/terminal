@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ccn-build" content="2026.12.18-1750">
+<meta name="ccn-build" content="2026.12.18-1808">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nessa">
 <title>Nessa · SFX Ray co-worker · Computational Datanotes</title>
 <style><style>
 :root{
@@ -149,7 +154,7 @@ img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
     <div class="sub"><span>SFX Ray's technical co-worker: Terminal, cutting, CCN Drive, CCN Camera</span><span id="hdrPeriod">SFX Ray</span></div>
   </div>
   <div class="spacer"></div>
-  <span class="appbar"><span class="build">build 2026.12.18-1750</span><button class="pill appb" type="button" onclick="location.reload(true)">Update</button></span>
+  <span class="appbar"><span class="build" id="ccn-build"></span><span class="say" id="ccn-say" role="status" aria-live="polite"></span><button class="pill appb" id="ccn-install" type="button">Install</button><button class="pill appb" id="ccn-update" type="button">Update</button></span>
 </header>
 
 <nav class="tabs">
@@ -279,9 +284,10 @@ img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
   </table>
 </section>
 </main>
-<footer>Last updated 18 December 2026, 17:50 (Dublin time) · build 2026.12.18-1750<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
+<footer>Last updated 18 December 2026, 18:08 (Dublin time) · build 2026.12.18-1808<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
 
 <script>
+const APP_BUILD = "2026.12.18-1808";
 const KERNEL_URL = "https://www.wolframcloud.com/obj/ccn2/NessaKernel";
 const GREETING = "Good day. I am Nessa, CCN's technical co-worker for SFX Ray. My field is CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, job authoring, the Journal, the simulations, nesting and cutting on the laser and the knife table, CCN Drive, CCN Camera, and sign-in keys. I answer technical questions within that field only. How may I help?";
 const OFFLINE = "That lies outside my field, or outside my built-in answers. I answer technical questions only about CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations, nesting and the cutters, CCN Drive, CCN Camera and sign-in keys. Please rephrase, or choose one of the questions above.";
@@ -352,6 +358,85 @@ function toggleMic(){ const b=document.getElementById('mic');
 document.getElementById('lang').onchange=loadVoices;
 if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; } else document.getElementById('voiceInfo').textContent='Spoken answers are not available in this browser.';
 if(!SR){ const b=document.getElementById('mic'); b.textContent='🎤 Speaking not available in this browser'; b.classList.add('alt'); }
+
+/* install and update, as in Shifa (CDN Healthcare) */
+const LANG='en';
+const APPT = {
+  en:{install:'Install', installed:'Installed', update:'Update', updateNow:'Update now', updating:'Updating…', updated:b=>'Updated to build '+b+'.',
+      noAddr:'Updating needs the page’s web address.', busy:'Nessa is still working: let her finish, then update.', offline:'No connection: Nessa was not changed. Try again online.',
+      ready:'A new release of Nessa is ready.', already:'Nessa is already installed.', instAddr:'Installing needs the page’s web address.', notInst:'Not installed. Press Install again whenever you like.',
+      done:'Installed: Nessa now has her own icon and window.', title:'Install Nessa', close:'Close',
+      ios:'In Safari, tap <b>Share</b> (the square with the arrow; on iOS 26 with the compact layout, tap <b>•••</b> first, then <b>Share</b>), scroll down to <b>Add to Home Screen</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.',
+      ipadChrome:'In <b>Chrome</b> (or Edge) on the iPad, tap the <b>Share</b> icon (the square with the arrow) at the right end of the address bar, scroll to the bottom of the list, tap <b>Add to Home Screen</b>, then <b>Add</b>. Nessa’s icon appears on the Home Screen and opens in her own window.',
+      ipad:'In Safari, tap <b>Share</b> (the square with the arrow, at the top right beside the address bar; with the compact tab layout, tap <b>•••</b> first, then <b>Share</b>). Scroll down and tap <b>Add to Home Screen</b> (if it is missing, tap <b>Edit Actions</b> at the bottom and add it). On iPadOS 26 keep <b>Open as Web App</b> on. Tap <b>Add</b>: Nessa’s icon appears on the Home Screen and opens in her own window, also in Split View and Stage Manager. The installed Nessa keeps her own settings, separate from Safari’s.',
+      android:'Open the browser’s menu <b>⋮</b> and choose <b>Install app</b> (on some phones, <b>Add to Home screen</b>).',
+      macSafari:'Choose <b>File → Add to Dock</b>.',
+      desktop:'Click the install icon at the right of the address bar, or open the menu <b>⋮</b> → <b>Cast, save and share</b> → <b>Install page as app</b>. Firefox on a computer does not install web apps: open the page in Chrome, Edge or Safari.',
+      note:'Installed, Nessa opens in her own window; her built-in answers, and the tabs work offline. Your settings stay on this device; Update replaces only the page’s own files.',
+      build:b=>'build '+b},
+};
+
+const AT = k => (APPT[LANG]||APPT.en)[k];
+function appSay(t){ const e = document.getElementById('ccn-say'); if(!e) return; e.textContent = t; clearTimeout(appSay._t); appSay._t = setTimeout(()=>{ e.textContent = ''; }, 9000); }
+function appBusy(){ try{ return !!busy; }catch(e){ return false; } }
+function ccnApp(){
+  const $ = s => document.querySelector(s), CACHE_PREFIX = 'cdn-nessa-';
+  let state = {installed:false, offered:false};
+  const label = ()=>{ const i = $('#ccn-install'), u = $('#ccn-update'), b = $('#ccn-build');
+    if(b) b.textContent = AT('build')(APP_BUILD);
+    if(i) i.textContent = state.installed ? AT('installed') : AT('install');
+    if(u) u.textContent = state.offered ? AT('updateNow') : AT('update'); };
+  ccnApp.label = label; label();
+  if (/[?&]reinstall=/.test(location.search)) { window.history.replaceState(null, '', location.pathname + location.hash); setTimeout(()=>appSay(AT('updated')(APP_BUILD)), 300); }
+  async function ccnReinstall(){
+    if (location.protocol === 'file:') return appSay(AT('noAddr'));
+    if (appBusy()) return appSay(AT('busy'));
+    appSay(AT('updating'));
+    try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; }
+    catch (e) { return appSay(AT('offline')); }
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const own = [...new Set(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(base)))];
+    try { for (const k of await caches.keys()) if (k.startsWith(CACHE_PREFIX)) await caches.delete(k); } catch (e) {}
+    try { const reg = await (navigator.serviceWorker && navigator.serviceWorker.getRegistration()); if (reg) await reg.unregister(); } catch (e) {}
+    await Promise.all(own.concat([base + 'index.html', base + 'manifest.webmanifest', base + 'sw.js']).map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
+    location.replace(location.pathname + '?reinstall=' + Date.now() + location.hash);
+  }
+  $('#ccn-update').onclick = ccnReinstall;
+  const offer = () => { state.offered = true; $('#ccn-update').classList.add('new'); label(); appSay(AT('ready')); };
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(); });
+      if (reg.waiting && navigator.serviceWorker.controller) offer();
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {});
+  }
+  let deferred = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+  const instB = $('#ccn-install');
+  const markInstalled = () => { state.installed = true; instB.disabled = true; label(); };
+  if (standalone()) markInstalled();
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', () => { deferred = null; markInstalled(); appSay(AT('done')); });
+  function installHelp(){
+    const old = $('.install-help'); if (old) { old.remove(); return; }
+    const ua = navigator.userAgent, ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), ios = ipad || /iPhone|iPod/.test(ua), mac = /Macintosh/.test(ua) && !ios, android = /Android/.test(ua), safari = /Safari/.test(ua) && !/Chrome|CriOS|Edg|Android/.test(ua);
+    const crios = /CriOS|EdgiOS|FxiOS/.test(ua), ipadBoth = '<br><br><b>Safari:</b> ';
+    const step = ipad ? (crios ? AT('ipadChrome') + ipadBoth + AT('ipad') : AT('ipad') + '<br><br>' + AT('ipadChrome')) : ios && crios ? AT('ipadChrome').replace(/ on the iPad/,'') : ios ? AT('ios') : android ? AT('android') : (mac && safari) ? AT('macSafari') : AT('desktop');
+    const d = document.createElement('div'); d.className = 'install-help'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', AT('title'));
+    d.innerHTML = `<b>${AT('title')}</b><p style="margin:0">${step}</p><p style="margin:0;font-size:.84rem;color:#5b726d">${AT('note')}</p><button class="btn" type="button">${AT('close')}</button>`;
+    d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d);
+  }
+  instB.onclick = async () => {
+    if (standalone()) return appSay(AT('already'));
+    if (location.protocol === 'file:') return appSay(AT('instAddr'));
+    if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; if (r && r.outcome === 'dismissed') appSay(AT('notInst')); return; }
+    installHelp();
+  };
+}
+try{ ccnApp(); }catch(e){ console.error(e); }
 
 clearChat(); setStatus(); ping();
 </script>
