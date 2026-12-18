@@ -30,7 +30,7 @@ async def main():
                      if (started && pos + L >= i + t.length) { r.setEnd(n, i + t.length - pos); break; } pos += L; }
                    const s = getSelection(); s.removeAllRanges(); s.addRange(r); return true; }"""
         mk = lambda: pg.evaluate('specValue()')
-        await pg.click('#newJob'); await pg.fill('#jobId', 'DL'); await pg.fill('#jobName', 'Dispatch log')
+        await pg.click('#newJob'); await pg.fill('#jobId', 'DL'); await pg.fill('#jobName', 'Dispatch log'); await pg.fill('#jobStation', 'Dispatch-1')
         await pg.click('#spec'); await pg.keyboard.type('Use a pen')
         await pg.evaluate(SEL, ['pen']); await pg.click('[data-f=b]')
         ok('B makes the selection bold, as seen', await pg.eval_on_selector('#spec', 'e=>e.querySelector("b")?.textContent==="pen"') and await mk() == 'Use a **pen**')
@@ -69,7 +69,7 @@ async def main():
         try:
             ctx = await b.new_context(); a2 = await ctx.new_page(); a2.on('pageerror', lambda e: errs.append(str(e)))
             await a2.goto('http://localhost:8766/author/?mock=1'); await a2.fill('#key', '123'); await a2.press('#key', 'Enter'); await a2.wait_for_selector('#work:not([hidden])')
-            await a2.click('#newJob'); await a2.fill('#jobId', 'ZZ'); await a2.fill('#jobName', 'My new job'); await a2.evaluate("setSpec('[blue]Hello[/blue] from the author')"); await a2.evaluate('changed()')
+            await a2.click('#newJob'); await a2.fill('#jobId', 'ZZ'); await a2.fill('#jobName', 'My new job'); await a2.fill('#jobStation', 'Packing-12'); await a2.evaluate("setSpec('[blue]Hello[/blue] from the author')"); await a2.evaluate('changed()')
             await a2.fill('.sub-row .tx', 'Do the thing'); await a2.click('#save'); await a2.wait_for_function("document.querySelector('#estat').textContent.startsWith('Saved')")
             t2 = await ctx.new_page(); t2.on('pageerror', lambda e: errs.append(str(e))); await t2.goto('http://localhost:8766/demo/')
             await t2.fill('#passkey', '123'); await t2.press('#passkey', 'Enter'); await t2.wait_for_selector('#taskBar:not([hidden])')

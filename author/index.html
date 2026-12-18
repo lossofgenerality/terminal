@@ -24,6 +24,11 @@ input[type=text], input[type=password], textarea { width:100%; font:inherit; fon
 textarea { min-height:190px; resize:vertical; line-height:1.5 }
 .row { display:flex; gap:8px; align-items:center } .row > input { flex:1 }
 .grid2 { display:grid; grid-template-columns:140px 1fr; gap:10px }
+.jst { display:block; font-size:12.5px; color:var(--mute) }
+fieldset.dest { border:1px solid var(--line, #d0d7de); border-radius:10px; padding:4px 12px 10px; margin:12px 0 4px }
+fieldset.dest legend { font-weight:600; font-size:14px; padding:0 6px }
+select#destJob { width:100%; font:inherit; padding:8px; border-radius:8px; border:1px solid var(--line, #d0d7de); background:var(--panel); color:var(--ink) }
+.grid-dest { display:grid; grid-template-columns:1fr 1fr; gap:10px } @media (max-width:560px) { .grid-dest { grid-template-columns:1fr } }
 button.b { font:inherit; font-size:14px; padding:7px 13px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; white-space:nowrap }
 button.b.p { background:var(--accent); border-color:var(--accent); color:#fff } button.b:disabled { opacity:.5; cursor:not-allowed }
 button.b.s { font-size:12.5px; padding:3px 8px }
@@ -127,6 +132,16 @@ window.ccnOrgAdmit = (() => {
         <div><label class="f" for="jobId">Job ID</label><input id="jobId" type="text" maxlength="24" spellcheck="false" placeholder="e.g. MI"></div>
         <div><label class="f" for="jobName">Job name, as in the terminal's Job menu</label><input id="jobName" type="text" maxlength="80" placeholder="e.g. Morning inspection"></div>
       </div>
+      <div><label class="f" for="jobStation">Station: where this job is done, as named on its terminal</label><input id="jobStation" type="text" maxlength="40" spellcheck="false" list="stationList" placeholder="e.g. Cutting-3" autocomplete="off"></div>
+      <datalist id="stationList"></datalist>
+      <fieldset class="dest">
+        <legend>Destination: when this job is done, send a follow-up job to</legend>
+        <div class="grid-dest">
+          <div><label class="f" for="destStation">Station</label><input id="destStation" type="text" maxlength="40" spellcheck="false" list="stationList" placeholder="e.g. Packing-12 (leave empty for none)" autocomplete="off"></div>
+          <div><label class="f" for="destJob">Follow-up job, at that station</label><select id="destJob"><option value="">Choose the follow-up job…</option></select></div>
+        </div>
+        <div class="mute" id="destNote">Leave the station empty if nothing follows. The follow-up job appears in that station's Job list only once this job is done, with who did it, where and when.</div>
+      </fieldset>
       <label class="f" for="spec">Job specifics</label>
       <div class="tools" role="toolbar" aria-label="Formatting">
         <button data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>
@@ -156,6 +171,7 @@ window.ccnOrgAdmit = (() => {
       <h2>Preview, as on the terminal</h2>
       <div class="pv">
         <div class="pvtitle" id="pvName">—</div>
+        <div class="mute" id="pvWhere"></div>
         <div class="mute" style="margin-bottom:3px">Job specifics</div>
         <div class="spec" id="pvSpec"></div>
         <ul class="st-list" id="pvSubs"></ul>
@@ -261,13 +277,16 @@ document.execCommand('defaultParagraphSeparator', false, 'div');
 let job = blank(), savedJSON = '', jobsList = [], authorKey = '', authorToken = '';
 /* the author key is sent once, at sign-in; later requests carry the session token the service returns (a service without tokens: the key, as before) */
 const acred = () => authorToken ? { authorToken } : { authorKey };
-function blank() { return { id: '', name: '', specifics: '', subtasks: [{ id: '', text: '' }] }; }
+function blank() { return { id: '', name: '', station: '', specifics: '', subtasks: [{ id: '', text: '' }], next: null }; }
 function readForm() {
-  job.id = $('#jobId').value.trim(); job.name = $('#jobName').value.trim(); job.specifics = specValue();
+  job.id = $('#jobId').value.trim(); job.name = $('#jobName').value.trim(); job.station = $('#jobStation').value.trim(); job.specifics = specValue();
+  const ds = $('#destStation').value.trim(), dj = $('#destJob').value; job.next = ds || dj ? { station: ds, job: dj } : null;
   job.subtasks = [...document.querySelectorAll('.sub-row')].map(r => ({ id: r.querySelector('.id').value.trim(), text: r.querySelector('.tx').value.trim() }));
 }
 function fillForm() {
-  $('#jobId').value = job.id; $('#jobName').value = job.name; setSpec(job.specifics); drawSubs(); preview(); markDirty();
+  $('#jobId').value = job.id; $('#jobName').value = job.name; $('#jobStation').value = job.station || '';
+  $('#destStation').value = (job.next && job.next.station) || ''; drawDest((job.next && job.next.job) || '');
+  setSpec(job.specifics); drawSubs(); preview(); markDirty();
 }
 function drawSubs() {
   $('#subs').innerHTML = job.subtasks.map((s, k) => `<div class="sub-row" data-k="${k}">
@@ -284,15 +303,32 @@ $('#subs').addEventListener('click', e => {
   drawSubs(); changed();
 });
 $('#addSub').onclick = () => { readForm(); job.subtasks.push({ id: '', text: '' }); drawSubs(); changed(); document.querySelector('.sub-row:last-child .tx').focus(); };
-['#jobId', '#jobName'].forEach(s => $(s).addEventListener('input', changed)); ed.addEventListener('input', changed);
+['#jobId', '#jobName', '#jobStation'].forEach(s => $(s).addEventListener('input', changed)); ed.addEventListener('input', changed);
+/* the destination: a station, and the follow-up job written for that station */
+const sameSt = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+function drawDest(keep) {
+  const ds = $('#destStation').value.trim(), want = keep !== undefined ? keep : $('#destJob').value;
+  const L = jobsList.filter(j => j.id !== loadedId && j.id !== job.id && (!ds || sameSt(j.station, ds))).sort((a, b) => a.name.localeCompare(b.name));
+  if (want && !L.some(j => j.id === want)) { const w = jobsList.find(j => j.id === want); L.unshift(w || { id: want, name: '(not found)', station: '' }); }
+  $('#destJob').innerHTML = `<option value="">${ds && !L.length ? 'No job is written for that station yet' : 'Choose the follow-up job…'}</option>` + L.map(j => `<option value="${esc(j.id)}">${esc(j.id)} · ${esc(j.name)}${j.station && !ds ? ' (' + esc(j.station) + ')' : ''}</option>`).join('');
+  $('#destJob').value = want || '';
+}
+function drawStations() {
+  const S = [...new Set(jobsList.flatMap(j => [j.station, j.next && j.next.station]).filter(Boolean).map(String))].sort((a, b) => a.localeCompare(b));
+  $('#stationList').innerHTML = S.map(x => `<option value="${esc(x)}"></option>`).join('');
+}
+$('#destStation').addEventListener('input', () => { drawDest(); changed(); });
+$('#destJob').addEventListener('change', changed);
 $('#subs').addEventListener('input', changed);
 /* a sub-task left without an ID takes the job's ID and its place: MI-01, MI-02 … */
 const subId = (s, k) => s.id || ((job.id || 'ID') + '-' + String(k + 1).padStart(2, '0'));
 function changed() { readForm(); preview(); markDirty(); }
 function markDirty() { $('#dirty').hidden = JSON.stringify(clean()) === savedJSON; }
-function clean() { return { id: job.id, name: job.name, specifics: job.specifics, subtasks: job.subtasks.filter(s => s.text).map((s, k) => ({ id: subId(s, k), text: s.text })) }; }
+function clean() { return { id: job.id, name: job.name, station: job.station, specifics: job.specifics, subtasks: job.subtasks.filter(s => s.text).map((s, k) => ({ id: subId(s, k), text: s.text })), next: job.next && (job.next.station || job.next.job) ? { station: job.next.station, job: job.next.job } : null }; }
 function preview() {
   $('#pvName').textContent = job.name || '—';
+  const nj = job.next && jobsList.find(j => j.id === job.next.job);
+  $('#pvWhere').textContent = (job.station ? 'At ' + job.station : 'No station yet') + (job.next && job.next.station ? ' · when done, sends ' + (nj ? nj.id + ' · ' + nj.name : job.next.job || 'a follow-up job') + ' to ' + job.next.station : '');
   $('#pvSpec').innerHTML = renderSpec(job.specifics) || '<span class="mute">The specifics will appear here.</span>';
   $('#pvSubs').innerHTML = job.subtasks.filter(s => s.text).map((s, k) => `<li><label><input type="checkbox"><span><b class="sid">${esc(subId(s, k))}</b> ${esc(s.text)}</span></label></li>`).join('') || '<li class="mute">The sub-tasks will appear here.</li>';
 }
@@ -300,6 +336,17 @@ function check() {
   readForm(); const e = [], c = clean();
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/.test(c.id)) e.push('Give the job an ID: 1–24 letters, digits, dashes or underscores, starting with a letter or digit.');
   if (!c.name) e.push('Give the job a name.');
+  const STOK = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
+  if (!STOK.test(c.station)) e.push('Name the station where this job is done, as it is named on its terminal: 1–40 letters, digits, spaces, dashes, dots or underscores.');
+  if (c.next) {
+    if (!STOK.test(c.next.station)) e.push('Destination: name the station, or leave both destination boxes empty.');
+    if (!c.next.job) e.push('Destination: choose the follow-up job.');
+    const f = jobsList.find(j => j.id === c.next.job);
+    if (c.next.job && sameSt(c.next.job, c.id)) e.push('Destination: a job cannot follow itself.');
+    else if (c.next.job && !f) e.push(`Destination: the follow-up job ${c.next.job} no longer exists.`);
+    else if (f && f.station && c.next.station && !sameSt(f.station, c.next.station)) e.push(`Destination: ${f.id} is written for ${f.station}, not ${c.next.station}.`);
+    if (STOK.test(c.next.station) && sameSt(c.next.station, c.station)) e.push('Destination: the follow-up station is this job\'s own station. Choose another station.');
+  }
   if (jobsList.some(j => j.id.toLowerCase() === c.id.toLowerCase() && j.id !== loadedId)) e.push(`Another job already has the ID ${c.id}.`);
   if (!c.subtasks.length) e.push('Give the job at least one sub-task.');
   const seen = new Set();
@@ -313,14 +360,16 @@ function check() {
 /* ---------- the service ----------
    {action:"authorSignin", authorKey}        -> {ok:true, token}   (then authorToken in place of authorKey below)
    {action:"authorSignout", authorToken}     -> {ok:true}
-   {action:"listJobs", authorKey}            -> {ok:true, jobs:[{id, name}]}
-   {action:"getJob",   authorKey, id}        -> {ok:true, job:{id, name, specifics, subtasks:[{id, text}]}}
+   {action:"listJobs", authorKey}            -> {ok:true, jobs:[{id, name, station, next}]}
+   {action:"getJob",   authorKey, id}        -> {ok:true, job:{id, name, station, specifics, subtasks:[{id, text}], next}}
+      station: where the job is done, as named on that terminal; next: null, or {station, job}: the follow-up job,
+      written for that station, which appears there only once this job is done
    {action:"saveJob",  authorKey, job, was}  -> {ok:true}   (was: the ID it had when opened, so that renaming replaces it)
    test mode keeps the jobs in this browser */
 const MOCK_KEY = 'ccn-terminal-author-mock';
 function mockStore() {
   try { const v = JSON.parse(localStorage.getItem(MOCK_KEY) || 'null'); if (v) return v; } catch (e) {}
-  return { MI: { id: 'MI', name: 'Morning inspection', specifics: "Morning inspection of the packing line, before the first shift starts.\n\n**Wear high-visibility clothing and safety boots.** Walk the line from the loading bay to dispatch.\n\n[red]Do not start the conveyor[/red] until the guard and the emergency stop have both been checked.\n\n- If anything fails a check, *stop* and message the manager.\n- In an accident, press [red]**Emergency**[/red].", subtasks: [{ id: 'MI-01', text: 'Check the floor is clear' }, { id: 'MI-02', text: 'Inspect the conveyor guard' }, { id: 'MI-03', text: 'Test the emergency stop' }, { id: 'MI-04', text: 'Record the room temperature' }] } };
+  return { MI: { id: 'MI', name: 'Morning inspection', station: 'Packing-12', next: null, specifics: "Morning inspection of the packing line, before the first shift starts.\n\n**Wear high-visibility clothing and safety boots.** Walk the line from the loading bay to dispatch.\n\n[red]Do not start the conveyor[/red] until the guard and the emergency stop have both been checked.\n\n- If anything fails a check, *stop* and message the manager.\n- In an accident, press [red]**Emergency**[/red].", subtasks: [{ id: 'MI-01', text: 'Check the floor is clear' }, { id: 'MI-02', text: 'Inspect the conveyor guard' }, { id: 'MI-03', text: 'Test the emergency stop' }, { id: 'MI-04', text: 'Record the room temperature' }] } };
 }
 async function svc(body) {
   if (MOCK) {
@@ -329,7 +378,7 @@ async function svc(body) {
     if (body.action === 'authorSignin') return (body.authorKey === '123' || (window.ccnOrgAdmit && await window.ccnOrgAdmit(body.authorKey))) ? { ok: true, token: MT } : { ok: false, message: 'The author key was not accepted.' };
     if (body.authorKey !== '123' && body.authorToken !== MT) return { ok: false, message: 'The author key was not accepted.' };
     const S = mockStore(), save = () => { try { localStorage.setItem(MOCK_KEY, JSON.stringify(S)); } catch (e) {} };
-    if (body.action === 'listJobs') return { ok: true, jobs: Object.values(S).map(j => ({ id: j.id, name: j.name })) };
+    if (body.action === 'listJobs') return { ok: true, jobs: Object.values(S).map(j => ({ id: j.id, name: j.name, station: j.station || '', next: j.next || null })) };
     if (body.action === 'getJob') return S[body.id] ? { ok: true, job: S[body.id] } : { ok: false, message: 'No such job.' };
     if (body.action === 'saveJob') { if (body.was && body.was !== body.job.id) delete S[body.was]; S[body.job.id] = body.job; save(); return { ok: true }; }
     return { ok: false };
@@ -342,14 +391,15 @@ async function svc(body) {
   return j;
 }
 let loadedId = '';
+const normJobs = L => (Array.isArray(L) ? L : []).filter(x => x && x.id != null).map(x => ({ id: String(x.id), name: String(x.name || ''), station: x.station ? String(x.station) : '', next: x.next && typeof x.next === 'object' ? { station: String(x.next.station || ''), job: String(x.next.job || '') } : null }));
 async function refreshList() {
   st($('#lstat'), '', 'Loading…');
   try { const j = await svc({ action: 'listJobs', ...acred() }); if (!j.ok) throw new Error(j.message || 'refused');
-    jobsList = j.jobs || []; drawList(); st($('#lstat'), '', jobsList.length ? '' : 'No jobs yet.'); }
+    jobsList = normJobs(j.jobs); drawList(); drawStations(); drawDest(); st($('#lstat'), '', jobsList.length ? '' : 'No jobs yet.'); }
   catch (e) { st($('#lstat'), 'bad', e.message || String(e)); }
 }
 function drawList() {
-  $('#jobs').innerHTML = jobsList.slice().sort((a, b) => a.name.localeCompare(b.name)).map(j => `<li><button data-id="${esc(j.id)}" class="${j.id === loadedId ? 'on' : ''}"><span class="jid">${esc(j.id)}</span>${esc(j.name)}</button></li>`).join('');
+  $('#jobs').innerHTML = jobsList.slice().sort((a, b) => a.name.localeCompare(b.name)).map(j => `<li><button data-id="${esc(j.id)}" class="${j.id === loadedId ? 'on' : ''}"><span class="jid">${esc(j.id)}</span>${esc(j.name)}${j.station ? `<span class="jst">${esc(j.station)}${j.next && j.next.station ? ' → ' + esc(j.next.station) : ''}</span>` : ''}</button></li>`).join('');
 }
 const unsavedOK = () => $('#dirty').hidden || confirmLeave();
 function confirmLeave() { return window.confirm('This job has changes that are not saved. Leave it anyway?'); }
@@ -383,7 +433,7 @@ async function signIn() {
   try { const a = await svc({ action: 'authorSignin', authorKey: k });
     const tok = a.ok && typeof a.token === 'string' && /^[0-9a-f]{64}$/.test(a.token) ? a.token : '';
     const j = await svc({ action: 'listJobs', ...(tok ? { authorToken: tok } : { authorKey: k }) }); if (!j.ok) { st($('#sstat'), 'bad', j.message || 'The author key was not accepted.'); return; }
-    authorToken = tok; authorKey = tok ? '' : k; $('#key').value = ''; jobsList = j.jobs || []; drawList(); $('#signPanel').hidden = true; $('#work').hidden = false;
+    authorToken = tok; authorKey = tok ? '' : k; $('#key').value = ''; jobsList = normJobs(j.jobs); drawList(); drawStations(); $('#signPanel').hidden = true; $('#work').hidden = false;
     job = blank(); loadedId = ''; fillForm(); readForm(); savedJSON = JSON.stringify(clean()); markDirty(); st($('#lstat'), '', jobsList.length ? '' : 'No jobs yet.'); }
   catch (e) { st($('#sstat'), 'bad', e.message || String(e)); }
 }

@@ -78,6 +78,7 @@ h1 { font-size:22px; margin:4px 0 0 }
 #logo { max-height:64px; max-width:180px; object-fit:contain; display:block; margin-bottom:6px }
 .sid { display:inline-block; font:600 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--accent); background:var(--accent-soft); padding:1px 6px; border-radius:5px; margin-right:4px; white-space:nowrap }
 #subtasks li input:checked + span .sid { text-decoration:none; opacity:.7 }
+.after { margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--accent-soft); font-size:14px }
 #installMsg { margin-top:8px; max-width:520px; font-size:12.5px; background:var(--accent-soft); border:1px solid var(--accent); border-radius:8px; padding:6px 10px }
 [hidden] { display:none !important }
 footer { text-align:center; color:var(--mute); font-size:12px; padding:0 0 26px }
@@ -127,6 +128,7 @@ window.ccnOrgAdmit = (() => {
   <section class="panel" id="taskBar" hidden>
     <label class="f" for="task">Job</label>
     <div class="row"><select id="task"><option value="">Choose a job…</option></select><span class="progress" id="progress"></span><span id="jobConf"></span></div>
+    <div class="after" id="after" hidden></div>
   </section>
 
   <section class="panel" id="emBox" hidden role="alert">
@@ -452,7 +454,7 @@ async function checkPasskey(p) {        // -> { ok, done: [task names] }
   if (a.mode === 'remote') {
     if (MOCK) return { ok: p === '123' || (window.ccnOrgAdmit ? await window.ccnOrgAdmit(p) : false), done: localDone(), jobs: authoredJobs() };   /* 123, or an admin key on the ring */
     const j = await service({ action: 'signin', passkey: p });
-    const jobs = Array.isArray(j.jobs) ? j.jobs.filter(x => x && x.id != null && x.name).map(x => ({ id: String(x.id), name: String(x.name), from: 'service' })) : null;
+    const jobs = Array.isArray(j.jobs) ? forStation(j.jobs.filter(x => x && x.id != null && x.name).map(x => ({ id: String(x.id), name: String(x.name), from: 'service', station: x.station ? String(x.station) : '', after: afterOf(x.after) }))) : null;
     return { ok: accepted(j), done: Array.isArray(j.done) ? j.done.map(String) : localDone(), jobs, token: typeof j.token === 'string' && /^[0-9a-f]{64}$/.test(j.token) ? j.token : '' };
   }
   throw new Error('This page has no passkey check configured.');
@@ -461,6 +463,24 @@ async function recordComplete(t, list) {
   const a = CFG.auth || {};
   if (a.mode === 'remote' && !MOCK) { const j = await service({ action: 'complete', ...cred(), task: t.name, ...(t.id ? { job: t.id } : {}), subtasks: list }); if (!accepted(j)) throw new Error(j.message || j.Message || 'the service did not record it'); }
   const d = localDone(), key = t.id || t.name; if (!d.includes(key)) { d.push(key); saveLocalDone(d); }
+  if (MOCK && t.from === 'author') releaseMock(t);
+}
+/* stations: a job written for a station appears only there; a follow-up job (another job's destination) appears at its
+   station only once that job is done, and carries "after": which job, done where, by whom and when */
+const sameSt = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+const forStation = L => L.filter(t => !t.station || !station() || sameSt(t.station, station()));
+function afterOf(a) { return a && typeof a === 'object' && a.job ? { job: String(a.job), name: String(a.name || ''), station: String(a.station || ''), by: String(a.by || ''), at: String(a.at || '') } : null; }
+const RELEASED_KEY = 'ccn-terminal-released-mock';
+function releasedMock() { try { const v = JSON.parse(localStorage.getItem(RELEASED_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+function releaseMock(t) {
+  const j = (authoredStore() || {})[t.id]; if (!j || !j.next || !j.next.job) return;
+  const R = releasedMock(); R[j.next.job] = { job: j.id, name: j.name, station: station() || j.station || '', by: 'test worker', at: new Date().toISOString() };
+  try { localStorage.setItem(RELEASED_KEY, JSON.stringify(R)); } catch (e) {}
+}
+function afterLine(a) {
+  if (!a) return '';
+  let when = ''; const d = new Date(a.at); if (!isNaN(d)) when = d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return `<b>Follow-up</b> of <b class="sid">${esc(a.job)}</b>${a.name ? ' ' + esc(a.name) : ''}, done${a.station ? ' at <b>' + esc(a.station) + '</b>' : ''}${a.by ? ' by ' + esc(a.by) : ''}${when ? ', ' + esc(when) : ''}.`;
 }
 
 /* ---------- sub-tasks: fetched from each task's address ---------- */
@@ -514,7 +534,12 @@ function parseSubtasks(raw) {
 /* test mode: jobs written in the job-authoring tool in this browser (it keeps them under this key, on the same site) */
 const AUTHOR_MOCK_KEY = 'ccn-terminal-author-mock';
 function authoredStore() { try { const v = JSON.parse(localStorage.getItem(AUTHOR_MOCK_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
-function authoredJobs() { const S = authoredStore(); if (!S) return null; const L = Object.values(S).filter(j => j && j.id && j.name).map(j => ({ id: String(j.id), name: String(j.name), from: 'author' })); return L.length ? L : null; }
+function authoredJobs() {
+  const S = authoredStore(); if (!S) return null; const all = Object.values(S).filter(j => j && j.id && j.name), R = releasedMock();
+  const follow = new Set(all.filter(j => j.next && j.next.job).map(j => String(j.next.job)));
+  const L = forStation(all.filter(j => !follow.has(String(j.id)) || R[j.id]).map(j => ({ id: String(j.id), name: String(j.name), from: 'author', station: j.station ? String(j.station) : '', after: afterOf(R[j.id]) })));
+  return L.length || all.length ? L : null;      // [] = jobs exist, none for this station
+}
 async function fetchJob(t) {
   if (t.from === 'author') {          // test mode: straight from the authoring tool's store in this browser
     await new Promise(r => setTimeout(r, 150)); const j = (authoredStore() || {})[t.id];
@@ -548,6 +573,7 @@ function choose(i) {
 }
 function refresh() {
   if (!signedIn) return;
+  const af = cur && tasks[cur.i] && tasks[cur.i].after; $('#after').hidden = !af; $('#after').innerHTML = afterLine(af);
   const left = $('#task').options.length - 1;
   const n = cur && cur.list ? cur.done.filter(Boolean).length : 0, all = cur && cur.list ? cur.list.length : 0, ticked = !!(cur && cur.list && n === all);
   const unconfirmed = ticked && cur.sent.some(x => !x || x.state !== 'ok'), complete = ticked && !unconfirmed;     // every tick Confirmed by the service
@@ -614,7 +640,7 @@ async function signIn() {
     const r = await checkPasskey(p);
     if (!r.ok) { st($('#lstat'), 'bad', 'The passkey was not accepted.'); return; }
     signedIn = true; token = r.token || ''; passkey = token ? '' : p; $('#passkey').value = ''; cur = null;
-    tasks = r.jobs && r.jobs.length ? r.jobs : (CFG.tasks || []);
+    tasks = Array.isArray(r.jobs) ? r.jobs : (CFG.tasks || []);
     const done = new Set(r.done), open = tasks.map((t, i) => [t, i]).filter(([t]) => !done.has(t.name) && !(t.id && done.has(t.id)));
     $('#task').innerHTML = `<option value="">${open.length ? 'Choose a job…' : 'Every job is complete'}</option>` + open.map(([t, i]) => `<option value="${i}">${esc(t.name)}</option>`).join('');
     $('#taskBar').hidden = false; $('#logoutPanel').hidden = false; $('#loginPanel').hidden = true;

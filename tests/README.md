@@ -15,6 +15,8 @@ End-to-end checks of the builder and the terminal pages it makes, in a headless 
 
 `author.py` checks the job-authoring tool in test mode: sign-in, the WYSIWYG editor (B, I, colours, bold with italic, Clear, bullet points, plain-text paste), the preview and its escaping of HTML, sub-task IDs and reordering, the checks before saving, saving and reopening, and that a job saved there appears on the demo terminal (`26/26 passed`).
 
+`destination.py` checks stations and destinations in test mode: the Station and Destination boxes and their checks, the destination saved and reopened, a terminal listing only its own station's jobs, the follow-up job hidden until the job before it is done and then listed at the destination station only, with its *Follow-up of …* line (`16/16 passed`).
+
 ## Running them
 
 ```
@@ -23,6 +25,7 @@ playwright install chromium
 python3 -I tests/e2e.py
 python3 -I tests/messaging.py
 python3 -I tests/author.py
+python3 -I tests/destination.py
 python3 -I tests/clicks.py
 python3 -I tests/journal.py
 ```

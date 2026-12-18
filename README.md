@@ -63,9 +63,21 @@ Jobs are written in the authoring tool and kept by the service in the Wolfram Cl
 
 | The tool sends | The service replies |
 |---|---|
-| `{"action": "listJobs", "authorKey": …}` | `{"ok": true, "jobs": [{"id", "name"}]}` |
-| `{"action": "getJob", "authorKey": …, "id": …}` | `{"ok": true, "job": {"id", "name", "specifics", "subtasks": [{"id", "text"}]}}` |
+| `{"action": "listJobs", "authorKey": …}` | `{"ok": true, "jobs": [{"id", "name", "station", "next"}]}` |
+| `{"action": "getJob", "authorKey": …, "id": …}` | `{"ok": true, "job": {"id", "name", "station", "specifics", "subtasks": [{"id", "text"}], "next"}}` |
 | `{"action": "saveJob", "authorKey": …, "job": {…}, "was": "old ID"}` | `{"ok": true}` |
+
+### Stations and destinations (26 November 2026)
+
+Every job is written for one **station**: where it is done, named exactly as that terminal is named (Install app; matched without regard to capitals). A job may have a **destination**, `next: {"station", "job"}`: when the job is done, its **follow-up job**, written for that station, appears in that station's Job list. Until then the follow-up job is listed nowhere. A job without a destination has `next: null`. The tool refuses a job without a station, a destination without a follow-up job, a follow-up written for another station, a job that follows itself, and a destination that is the job's own station.
+
+What the service does:
+
+1. **At sign-in**, the reply's `jobs` holds only the jobs whose `station` is the request's `station`, leaving out any follow-up job not yet released, and those already done. Each job carries `station`, and a released follow-up also carries `after: {"job", "name", "station", "by", "at"}`: the job it follows, where it was done, by which worker, and when (ISO time). The terminal shows that as a line under the Job menu: *Follow-up of CU Cut the panels, done at Cutting-3 by Bea, 26 Nov, 14:20.*
+2. **When a job with a destination is recorded as done** (`complete`), the service releases its follow-up job: it keeps `{"job", "name", "station", "by", "at"}` for it, so that it is listed at the destination station from then on, until that job too is done.
+3. A follow-up job may itself have a destination, so a job can travel table by table along a line.
+
+The terminal also leaves out any listed job written for another station, should the service send one. In test mode the release is kept in the browser, so the whole chain can be tried on the demo terminal with two station names.
 
 The tool uses the service above by default (another address can be given as `?svc=https://…`), with the same base64 wire; with `?mock=1` it runs in test mode. Attachments are planned for a later version.
 
