@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ccn-build" content="2026.12.19-0050">
+<meta name="ccn-build" content="2026.12.19-0052">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -293,10 +293,10 @@ img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
   </table>
 </section>
 </main>
-<footer>Last updated 19 December 2026, 00:50 (Dublin time) · build 2026.12.19-0050<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
+<footer>Last updated 19 December 2026, 00:52 (Dublin time) · build 2026.12.19-0052<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
 
 <script>
-const APP_BUILD = "2026.12.19-0050";
+const APP_BUILD = "2026.12.19-0052";
 const GREETING = "Good day. I am Nessa, CCN's technical co-worker for SFX Ray. My field is CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, job authoring, the Journal, the simulations, nesting and cutting on the laser and the knife table, CCN Drive, CCN Camera, and sign-in keys. I answer technical questions within that field only. How may I help?";
 const OFFLINE = "That lies outside my field, or outside my built-in answers. I answer technical questions only about CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations, nesting and the cutters, CCN Drive, CCN Camera and sign-in keys. Please rephrase, or choose one of the questions above.";
 const CHIPS = ["Tell me about the laser cutter and its software", "How do I use the Terminal at my station?", "What do the Emergency and Message buttons do?", "How are jobs written in Job authoring?", "What does the Journal show?", "What are the simulations for?", "What is CCN Camera?", "How do sign-in keys work?", "What happens to an order after Order Processing?", "What are the stations on our line?", "What is nesting, and how much material does it save?", "Can the laser be programmed from the office?", "Why must lead never go under the laser?", "How does a job reach the laser cutter?", "How does a job reach the knife table?", "What does S6M mean on a quote?", "What is grading, and made-to-measure?", "How should the first test cut be done?", "How do I install CCN Drive on a laptop?", "A laptop is not sending files to CCN Drive", "What does CCN need from SFX Ray?", "Who does what: CCN, management, IT and the floor?"];
@@ -309,10 +309,15 @@ const logEl=document.getElementById('log'), qEl=document.getElementById('q');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*]+?)\*/g,'<i>$1</i>');
 function mdBlock(md){
-  return md.trim().split(/\n\s*\n/).map(b=>{ const L=b.split('\n');
-    if(L.every(l=>/^\s*\d+[.)]\s/.test(l))) return '<ol start="'+parseInt(L[0])+'">'+L.map(l=>'<li>'+inline(l.replace(/^\s*\d+[.)]\s/,''))+'</li>').join('')+'</ol>';
-    if(L.every(l=>/^\s*[-*•]\s/.test(l))) return '<ul>'+L.map(l=>'<li>'+inline(l.replace(/^\s*[-*•]\s/,''))+'</li>').join('')+'</ul>';
-    return '<p>'+L.map(inline).join('<br>')+'</p>'; }).join('');
+  const OL=/^\s*(\d+)[.)]\s+/, UL=/^\s*[-*•]\s+/;
+  return md.trim().split(/\n\s*\n/).map(b=>{ const L=b.split('\n'); let out='', run=[], kind=null;
+    const flush=()=>{ if(!run.length) return;
+      if(kind==='ol') out+='<ol start="'+parseInt(run[0].match(OL)[1])+'">'+run.map(l=>'<li>'+inline(l.replace(OL,''))+'</li>').join('')+'</ol>';
+      else if(kind==='ul') out+='<ul>'+run.map(l=>'<li>'+inline(l.replace(UL,''))+'</li>').join('')+'</ul>';
+      else out+='<p>'+run.map(l=>inline(l.replace(/^#+\s*/,''))).join('<br>')+'</p>';
+      run=[]; };
+    for(const l of L){ const k=OL.test(l)?'ol':UL.test(l)?'ul':'p'; if(k!==kind){ flush(); kind=k; } run.push(l); }
+    flush(); return out; }).join('');
 }
 let history=[], live=false, busy=false;
 function addMsg(role,text){ const d=document.createElement('div'); d.className='msg '+role;
