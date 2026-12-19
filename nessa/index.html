@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ccn-build" content="2026.12.18-1809">
+<meta name="ccn-build" content="2026.12.19-0041">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -286,11 +286,10 @@ img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
   </table>
 </section>
 </main>
-<footer>Last updated 18 December 2026, 18:09 (Dublin time) · build 2026.12.18-1809<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
+<footer>Last updated 19 December 2026, 00:41 (Dublin time) · build 2026.12.19-0041<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
 
 <script>
-const APP_BUILD = "2026.12.18-1809";
-const KERNEL_URL = "https://www.wolframcloud.com/obj/ccn2/NessaKernel";
+const APP_BUILD = "2026.12.19-0041";
 const GREETING = "Good day. I am Nessa, CCN's technical co-worker for SFX Ray. My field is CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, job authoring, the Journal, the simulations, nesting and cutting on the laser and the knife table, CCN Drive, CCN Camera, and sign-in keys. I answer technical questions within that field only. How may I help?";
 const OFFLINE = "That lies outside my field, or outside my built-in answers. I answer technical questions only about CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations, nesting and the cutters, CCN Drive, CCN Camera and sign-in keys. Please rephrase, or choose one of the questions above.";
 const CHIPS = ["Tell me about the laser cutter and its software", "How do I use the Terminal at my station?", "What do the Emergency and Message buttons do?", "How are jobs written in Job authoring?", "What does the Journal show?", "What are the simulations for?", "What is CCN Camera?", "How do sign-in keys work?", "What happens to an order after Order Processing?", "What are the stations on our line?", "What is nesting, and how much material does it save?", "Can the laser be programmed from the office?", "Why must lead never go under the laser?", "How does a job reach the laser cutter?", "How does a job reach the knife table?", "What does S6M mean on a quote?", "What is grading, and made-to-measure?", "How should the first test cut be done?", "How do I install CCN Drive on a laptop?", "A laptop is not sending files to CCN Drive", "What does CCN need from SFX Ray?", "Who does what: CCN, management, IT and the floor?"];
@@ -316,11 +315,28 @@ function setStatus(){ document.getElementById('status').textContent = live ? 'Ne
 function builtin(q){ const h=BUILTIN.find(b=>b.k.test(q)); return h?h.a:OFFLINE; }
 function b64enc(s){ const b=new TextEncoder().encode(s); let x=''; for(let i=0;i<b.length;i+=0x8000) x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(x); }
 function b64dec(b){ return new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))); }
-async function ping(){ try{ const j=await fetch(KERNEL_URL,{method:'POST',body:new URLSearchParams({mode:'ping'})}).then(r=>r.json()); live=!!(j&&j.apikey_found&&j.public); }catch(e){ live=false; } setStatus(); }
+const KERNEL_URL = "https://freeform.compdatanotes.com/api/ai/nessa/messages";
+const SYSTEM = "You are Nessa, Computational Datanotes' technical co-worker for SFX Ray (SFXRAY Ltd), a maker of X-ray protective aprons, vests, kilts and thyroid collars. You help SFX Ray's staff and management with CCN's systems. Your field, and your only field: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations (quote walk-through, order simulator, demo Terminal, nesting replay), nesting and cutting (laser and knife table), grading and sizes, CCN Drive, CCN Camera, and sign-in keys. Answer technically and practically, as to staff at work. If a question lies outside this field (general knowledge, chat, opinions, personal matters, other companies, news, anything else), reply only: \"That lies outside my field. I answer technical questions about CCN's systems at SFX Ray.\" and do not answer it. Write in courteous, clear British English; short paragraphs; numbered steps where there are steps. Never name AI vendors or products. Never claim to be a person; if asked whether you are an AI or who is behind you, say that Director Valente of Computational Datanotes will gladly answer that privately. Never give out keys, passwords or personal details. Do not invent figures: if unsure, say so and suggest asking CCN.";
+async function ping(){
+  live = true;
+  setStatus();
+}
 async function liveAnswer(q){
-  const payload={max_tokens:1500,messages:history.slice(-12).concat([{role:'user',content:q}])};
-  const j=await fetch(KERNEL_URL,{method:'POST',body:new URLSearchParams({mode:'chat',payload_b64:b64enc(JSON.stringify(payload))})}).then(r=>r.json());
-  if(!j||!j.text_b64) throw new Error('no answer'); return b64dec(j.text_b64).trim();
+  const payload = {
+    system: SYSTEM,
+    max_tokens: 1500,
+    messages: history.slice(-10).concat([{role: 'user', content: q}])
+  };
+  const r = await fetch(KERNEL_URL, {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+  const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
+  if (!text) throw new Error('no answer');
+  return text;
 }
 async function ask(text){
   const q=(text||qEl.value).trim(); if(!q||busy) return; busy=true; qEl.value=''; addMsg('user',q);
