@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ccn-build" content="2026.12.19-0047">
+<meta name="ccn-build" content="2026.12.19-0050">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -293,10 +293,10 @@ img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
   </table>
 </section>
 </main>
-<footer>Last updated 19 December 2026, 00:47 (Dublin time) · build 2026.12.19-0047<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
+<footer>Last updated 19 December 2026, 00:50 (Dublin time) · build 2026.12.19-0050<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
 
 <script>
-const APP_BUILD = "2026.12.19-0047";
+const APP_BUILD = "2026.12.19-0050";
 const GREETING = "Good day. I am Nessa, CCN's technical co-worker for SFX Ray. My field is CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, job authoring, the Journal, the simulations, nesting and cutting on the laser and the knife table, CCN Drive, CCN Camera, and sign-in keys. I answer technical questions within that field only. How may I help?";
 const OFFLINE = "That lies outside my field, or outside my built-in answers. I answer technical questions only about CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations, nesting and the cutters, CCN Drive, CCN Camera and sign-in keys. Please rephrase, or choose one of the questions above.";
 const CHIPS = ["Tell me about the laser cutter and its software", "How do I use the Terminal at my station?", "What do the Emergency and Message buttons do?", "How are jobs written in Job authoring?", "What does the Journal show?", "What are the simulations for?", "What is CCN Camera?", "How do sign-in keys work?", "What happens to an order after Order Processing?", "What are the stations on our line?", "What is nesting, and how much material does it save?", "Can the laser be programmed from the office?", "Why must lead never go under the laser?", "How does a job reach the laser cutter?", "How does a job reach the knife table?", "What does S6M mean on a quote?", "What is grading, and made-to-measure?", "How should the first test cut be done?", "How do I install CCN Drive on a laptop?", "A laptop is not sending files to CCN Drive", "What does CCN need from SFX Ray?", "Who does what: CCN, management, IT and the floor?"];
@@ -322,6 +322,12 @@ function setStatus(){ document.getElementById('status').textContent = live ? 'Ne
 function builtin(q){ const h=BUILTIN.find(b=>b.k.test(q)); return h?h.a:OFFLINE; }
 function b64enc(s){ const b=new TextEncoder().encode(s); let x=''; for(let i=0;i<b.length;i+=0x8000) x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(x); }
 function b64dec(b){ return new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))); }
+
+const GROUND = [
+"HOW TO ANSWER. Answer only from the KNOWLEDGE below and what the person tells you. Never describe screens, windows, buttons, statuses, menus, sign-ins or features that the KNOWLEDGE does not state; never write 'probably', 'usually' or 'if your system does X' about CCN's systems. Where the KNOWLEDGE does not cover a point, say plainly that you do not have that detail and that CCN will supply it. Prefer the exact names used here (Uploaded, Too large, keys page, Track, Start).",
+"KNOWLEDGE: CCN DRIVE. 1. CCN Drive is a drive that only takes files in: to every program it is an ordinary drive called 'CCN Drive' (on Windows 'CCN Drive (K:)'). There is no CCN Drive window, no app to open, no sign-in screen and no status display. 2. A small uploader starts by itself when the computer's user signs in and looks at the drive every 5 seconds; a file is sent once it has not changed for 5 seconds (on Windows, once it is no longer open in another program). 3. When CCN has a file safely (its checksum matches), the file is moved into the folder 'Uploaded' on the drive. A file still sitting at the top of the drive has not been sent yet. 4. A file over 10 MB is moved to the folder 'Too large' and is never sent. 5. Without internet, files wait on the drive and go when the connection returns. 6. Nothing is ever retrieved or deleted: the drive cannot be opened from another computer to see what was sent, and other computers do not see each other's files. Only CCN can see what has arrived. 7. Two files of the same name never overwrite each other. 8. Each drive has its own Drive ID and key, made on CCN's keys page by IT staff with their own sign-in key; a drive key is never sent by email or chat, and a seen key means: stop that drive on the keys page and make a new one. 9. The uploader writes a log: on a Mac in the user's Library › Logs, named 'CCN Drive Tiny.log'; on Windows in the user's AppData › Local › CCN Drive Tiny folder. 10. Checking a laptop: drop a small file onto CCN Drive and wait about 10 seconds. If it moves into Uploaded, that laptop sends. If it stays: the uploader is not running for that user (sign out and in again, or IT reinstall), or there is no internet, or the drive is stopped on the keys page (IT can see this there). If it went to Too large, the file is over 10 MB. 11. Newer macOS blocks the unsigned installer the first time: System Settings › Privacy & Security › Open Anyway. 12. A computer that already has CCN Drive keeps its first ID and key; to change them, IT must move the old configuration away first.",
+"KNOWLEDGE: CCN'S BUILT-IN ANSWERS (authoritative)."
+].join("\n\n");
 const KERNEL_URL = "https://freeform.compdatanotes.com/api/ai/nessa/messages";
 const SYSTEM = "You are Nessa, Computational Datanotes' technical co-worker for SFX Ray (SFXRAY Ltd), a maker of X-ray protective aprons, vests, kilts and thyroid collars. You help SFX Ray's staff and management with CCN's systems. Your field, and your only field: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations (quote walk-through, order simulator, demo Terminal, nesting replay), nesting and cutting (laser and knife table), grading and sizes, CCN Drive, CCN Camera, and sign-in keys. Answer technically and practically, as to staff at work. If a question lies outside this field (general knowledge, chat, opinions, personal matters, other companies, news, anything else), reply only: \"That lies outside my field. I answer technical questions about CCN's systems at SFX Ray.\" and do not answer it. Write in courteous, clear British English; short paragraphs; numbered steps where there are steps. Never name AI vendors or products. Never claim to be a person; if asked whether you are an AI or who is behind you, say that Director Valente of Computational Datanotes will gladly answer that privately. Never give out keys, passwords or personal details. Do not invent figures: if unsure, say so and suggest asking CCN.";
 async function ping(){
@@ -330,7 +336,7 @@ async function ping(){
 }
 async function liveAnswer(q){
   const payload = {
-    system: SYSTEM,
+    system: SYSTEM + "\n\n" + GROUND + "\n\n" + BUILTIN.map(b=>b.a).join("\n\n---\n\n"),
     max_tokens: 1500,
     messages: history.slice(-10).concat([{role: 'user', content: q}])
   };
