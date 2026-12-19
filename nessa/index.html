@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ccn-build" content="2026.12.19-0041">
+<meta name="ccn-build" content="2026.12.19-0047">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -144,6 +144,13 @@ header .tile{width:36px;height:36px;border-radius:8px;background:#fa8f2b;color:#
 .warnbox{background:#fff1f1;border:1px solid #fecaca;color:#7f1d1d;border-radius:12px;padding:10px 14px;margin:10px 0}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding:16px 10px 26px}
 img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
+
+.msg.typing{display:inline-flex;gap:6px;align-items:center;padding:12px 16px;width:auto}
+.msg.typing span{width:9px;height:9px;border-radius:50%;background:#fa8f2b;animation:nessaDot 1.2s infinite ease-in-out}
+.msg.typing span:nth-child(2){animation-delay:.2s} .msg.typing span:nth-child(3){animation-delay:.4s}
+@keyframes nessaDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.msg.typing span{animation:none;opacity:.8}}
+.msg ol{padding-left:1.6em;margin:.4em 0}
 </style>
 </head>
 <body>
@@ -286,10 +293,10 @@ img.wide{width:100%;border:1px solid var(--line);border-radius:12px}
   </table>
 </section>
 </main>
-<footer>Last updated 19 December 2026, 00:41 (Dublin time) · build 2026.12.19-0041<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
+<footer>Last updated 19 December 2026, 00:47 (Dublin time) · build 2026.12.19-0047<br>© Computational Datanotes · All rights reserved. No copying or cloning without written permission.</footer>
 
 <script>
-const APP_BUILD = "2026.12.19-0041";
+const APP_BUILD = "2026.12.19-0047";
 const GREETING = "Good day. I am Nessa, CCN's technical co-worker for SFX Ray. My field is CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, job authoring, the Journal, the simulations, nesting and cutting on the laser and the knife table, CCN Drive, CCN Camera, and sign-in keys. I answer technical questions within that field only. How may I help?";
 const OFFLINE = "That lies outside my field, or outside my built-in answers. I answer technical questions only about CCN's systems at SFX Ray: the Terminal and its stations, Order Processing, Job authoring, the Journal, the simulations, nesting and the cutters, CCN Drive, CCN Camera and sign-in keys. Please rephrase, or choose one of the questions above.";
 const CHIPS = ["Tell me about the laser cutter and its software", "How do I use the Terminal at my station?", "What do the Emergency and Message buttons do?", "How are jobs written in Job authoring?", "What does the Journal show?", "What are the simulations for?", "What is CCN Camera?", "How do sign-in keys work?", "What happens to an order after Order Processing?", "What are the stations on our line?", "What is nesting, and how much material does it save?", "Can the laser be programmed from the office?", "Why must lead never go under the laser?", "How does a job reach the laser cutter?", "How does a job reach the knife table?", "What does S6M mean on a quote?", "What is grading, and made-to-measure?", "How should the first test cut be done?", "How do I install CCN Drive on a laptop?", "A laptop is not sending files to CCN Drive", "What does CCN need from SFX Ray?", "Who does what: CCN, management, IT and the floor?"];
@@ -303,7 +310,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*]+?)\*/g,'<i>$1</i>');
 function mdBlock(md){
   return md.trim().split(/\n\s*\n/).map(b=>{ const L=b.split('\n');
-    if(L.every(l=>/^\s*\d+[.)]\s/.test(l))) return '<ol>'+L.map(l=>'<li>'+inline(l.replace(/^\s*\d+[.)]\s/,''))+'</li>').join('')+'</ol>';
+    if(L.every(l=>/^\s*\d+[.)]\s/.test(l))) return '<ol start="'+parseInt(L[0])+'">'+L.map(l=>'<li>'+inline(l.replace(/^\s*\d+[.)]\s/,''))+'</li>').join('')+'</ol>';
     if(L.every(l=>/^\s*[-*•]\s/.test(l))) return '<ul>'+L.map(l=>'<li>'+inline(l.replace(/^\s*[-*•]\s/,''))+'</li>').join('')+'</ul>';
     return '<p>'+L.map(inline).join('<br>')+'</p>'; }).join('');
 }
@@ -340,8 +347,9 @@ async function liveAnswer(q){
 }
 async function ask(text){
   const q=(text||qEl.value).trim(); if(!q||busy) return; busy=true; qEl.value=''; addMsg('user',q);
-  let a;
+  let a; const dots=document.createElement('div'); dots.className='msg bot typing'; dots.setAttribute('aria-label','Nessa is answering'); dots.innerHTML='<span></span><span></span><span></span>'; logEl.appendChild(dots); logEl.scrollTop=logEl.scrollHeight;
   try{ a = live ? await liveAnswer(q) : builtin(q); }catch(e){ live=false; setStatus(); a=builtin(q); }
+  dots.remove();
   history.push({role:'user',content:q},{role:'assistant',content:a});
   addMsg('bot',a); say(a); busy=false;
 }
